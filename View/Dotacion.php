@@ -19,7 +19,6 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
     <link rel="stylesheet" href="../CSS/variables.css" />
     <link rel="stylesheet" href="../CSS/StyleDotacion.css" />
     <link rel="stylesheet" href="../CSS/NewDotStyle.css" />
-    <link rel="stylesheet" href="../CSS/ResumenPeriodosDemo.css" />
 </head>
 
 <body>
@@ -45,6 +44,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                 </div>
 
                 <div class="containernuevoregistro acciones-dotacion">
+                    <a href="TallasInduccion.php" class="btn-informe-dotaciones">Tallas de inducción</a>
                     <button class="nuevoregistro" id="btnNuevoRegistro">
                         + Agregar nuevo registro
                     </button>
@@ -58,17 +58,6 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                     </a>
                 </div>
 
-                <!-- Resumen opcional de movimientos del formulario unificado de prueba. -->
-                <details class="nd-resumen-inicio" id="ndResumenInicio" hidden>
-                    <summary>🗂️ Dotaciones y adelantos registrados en esta DEMO <span id="ndCantidadDemo"></span></summary>
-                    <div class="nd-resumen-tabla-wrap">
-                        <table>
-                            <thead><tr><th>Colaborador</th><th>Cuatrimestre</th><th>Estado</th><th>Movimientos</th><th>Acción</th></tr></thead>
-                            <tbody id="ndResumenTabla"></tbody>
-                        </table>
-                    </div>
-                    <p>Estos movimientos se guardaron en el navegador, no en la base de datos real. Para revisarlos o continuar un adelanto, entra a <strong>Agregar nuevo registro</strong>.</p>
-                </details>
                 <!-- Exportar masivo -->
                 <div class="exportar-wrap">
                     <div class="form-group">
@@ -99,25 +88,33 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                     <span class="icono-buscar">&#128269;</span>
                 </div>
 
+                <div style="display:flex;gap:16px;flex-wrap:wrap;margin:14px 0;align-items:end;">
+                    <div class="form-group" style="margin:0;">
+                        <label for="filtroAnioEntrega">Año de entrega</label>
+                        <?php $anioFiltroInicial = (new DateTimeImmutable('now', new DateTimeZone('America/Bogota')))->format('Y'); ?>
+                        <select id="filtroAnioEntrega" class="input"><option value="<?= $anioFiltroInicial ?>"><?= $anioFiltroInicial ?></option></select>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label for="filtroEntrega">Entrega</label>
+                        <select id="filtroEntrega" class="input">
+                            <option value="">Las tres entregas</option>
+                            <option value="4">Primera entrega · Abril</option>
+                            <option value="8">Segunda entrega · Agosto</option>
+                            <option value="12">Tercera entrega · Diciembre</option>
+                        </select>
+                    </div>
+                </div>
+
                 <!-- ── FILTROS + CONTADOR ── -->
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:10px 0 4px;">
 
-                    <div style="display:flex;flex-direction:column;gap:4px;">
-                        <label style="display:flex;align-items:center;gap:8px;margin:0;font-size:0.9rem;color:#4a5568;cursor:pointer;">
-                            <input type="checkbox" id="filtroSinNinguna" style="width:16px;height:16px;cursor:pointer;">
-                            🚫 Sin ninguna firma
-                        </label>
-
-                        <label style="display:flex;align-items:center;gap:8px;margin:0;font-size:0.9rem;color:#4a5568;cursor:pointer;">
-                            <input type="checkbox" id="filtroSinFirmaTrabajador" style="width:16px;height:16px;cursor:pointer;">
-                            ⚠️ Sin firma de trabajador
-                        </label>
-
-                        <label style="display:flex;align-items:center;gap:8px;margin:0;font-size:0.9rem;color:#4a5568;cursor:pointer;">
-                            <input type="checkbox" id="filtroSinFirmaEncargado" style="width:16px;height:16px;cursor:pointer;">
-                            ⚠️ Sin firma de encargado
-                        </label>
-
+                    <div class="form-group" style="margin:0;">
+                        <label for="filtroEstadoEntrega">Estado de entrega</label>
+                        <select id="filtroEstadoEntrega" class="input">
+                            <option selected>Pendiente</option>
+                            <option>Adelantado parcialmente</option>
+                            <option>Completado</option>
+                        </select>
                     </div>
 
                     <div id="contadorPersonas" style="font-size:0.85rem;font-weight:600;color:#4a5568;text-align:right;line-height:1.5;">
@@ -296,7 +293,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                             <th></th>
                             <th>Código</th>
                             <th>Nombre</th>
-                            <th>Centro costos</th>
+                            <th>Área</th>
                             <th>Registros</th>
                         </tr>
                     </thead>
@@ -339,8 +336,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
     </div>
 
     <script src="../JS/ui-common.js"></script>
-    <script src="../JS/Script.js"></script>
-    <script src="../JS/ResumenPeriodosDemo.js"></script>
+    <script src="../JS/Script.js?v=<?= filemtime(__DIR__ . '/../JS/Script.js') ?>"></script>
     <script src="../JS/DotacionReportes.js"></script>
     <?php include __DIR__ . '/partials/hamburger_script.php'; ?>
 

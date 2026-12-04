@@ -1,15 +1,19 @@
 document.addEventListener('DOMContentLoaded', function () {
+  if (/\/(Dotacion|NuevaDotacion|Verdotacion|editarDotacion|ComprobantePeriodo|TallasExistencias|EquivalenciasBodega)\.php$/.test(location.pathname)) {
+    const badge = document.createElement('div');
+    badge.textContent = 'Ambiente local de pruebas';
+    badge.style.cssText = 'position:fixed;bottom:8px;right:12px;background:#fff6d9;color:#66521b;border:1px solid #deca85;border-radius:4px;padding:5px 10px;font:12px Arial;z-index:9999';
+    badge.className = 'local-test-badge';
+    const style = document.createElement('style');
+    style.textContent = '@media print{.local-test-badge{display:none!important}}';
+    document.head.appendChild(style);
+    document.body.appendChild(badge);
+    return;
+  }
   const banner = document.createElement('div');
-  banner.id = 'demo-print-banner';
-  banner.textContent = ['/ControlCuatrimestral.php', '/NuevaDotacion.php'].some(function (p) { return location.pathname.endsWith(p); })
-    ? 'SIMULADOR DEMO | Datos ficticios | Movimientos de prueba guardados solo en este navegador. No use datos personales reales.'
-    : 'DEMOSTRACION | Datos ficticios | Guardar, eliminar y subir archivos estan deshabilitados. No ingrese datos personales.';
+  banner.textContent = 'DEMOSTRACION | Datos ficticios | Guardar, eliminar y subir archivos estan deshabilitados. No ingrese datos personales.';
   banner.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#fff1cf;color:#543900;padding:10px 16px;font:13px Arial;text-align:center;border-top:1px solid #dabd79';
   document.body.appendChild(banner);
-  // El aviso de la DEMO es informativo en pantalla, no parte de los comprobantes PDF.
-  const printStyle = document.createElement('style');
-  printStyle.textContent = '@media print { #demo-print-banner { display: none !important; } body { padding-bottom: 0 !important; } }';
-  document.head.appendChild(printStyle);
   document.body.style.paddingBottom = '52px';
   if (location.pathname.endsWith('/login.php')) {
     const subtitle = document.querySelector('.form-subtitulo');

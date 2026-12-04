@@ -312,7 +312,7 @@ $logoPath =
 
                     &nbsp;&nbsp;|
 
-                    <strong>Centro costos:</strong>
+                    <strong>Área:</strong>
                     <?= $persona['centro_costos'] ?? '-' ?>
 
                 </div>

@@ -1,180 +1,23 @@
-// =============================================
-//  TallasExistencias.js
-//  Módulo "Tallas vs. Existencias"
-// =============================================
-
-document.addEventListener("DOMContentLoaded", function () {
-  var divMensaje = document.getElementById("mensaje-resultado");
-
-  function mostrarMensaje(texto, tipo) {
-    var clase =
-      tipo === "exito" ? "mensaje-exito" : tipo === "aviso" ? "mensaje-aviso" : "mensaje-error";
-    divMensaje.textContent = texto;
-    divMensaje.className = clase;
-    divMensaje.style.display = "block";
-    divMensaje.scrollIntoView({ behavior: "smooth", block: "nearest" });
+document.addEventListener('DOMContentLoaded',()=>{
+  'use strict';const $=id=>document.getElementById(id), endpoint='../Controller/TallasExistenciasController.php';
+  const names={camisa:'Camibuso',pantalon:'Pantalón',sudadera:'Sudadera',jean:'Jean',overol:'Overol',zapatos_seguridad:'Zapatos de seguridad',zapatos:'Zapatos',botas:'Botas'};
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let data=null,busy=false;
+  function message(text,error=false){$('almMessage').textContent=text;$('almMessage').className='alm-message'+(error?' error':'');$('almMessage').hidden=false;}
+  async function json(url,options){const response=await fetch(url,options);const result=await response.json();if(!response.ok)throw Error(result.error||'No se pudo completar la consulta.');return result;}
+  function lock(value){busy=value;['almConsultar','almCompare','almYear','almMonth'].forEach(id=>$(id).disabled=value);}
+  function render(){
+    $('almSummary').textContent=data.personas+' personas con necesidades · '+data.unidades+' unidades pendientes · '+({4:'Abril',8:'Agosto',12:'Diciembre'}[data.mes])+' de '+data.anio+(data.fecha_inventario?' · Inventario al '+data.fecha_inventario:'');
+    $('almRows').innerHTML=data.resumen.map(r=>'<tr class="'+(r.faltante===null?'pending':'ok')+'"><td>'+esc(r.codigo_bodega||'Por revisar')+(r.referencias_revision?.length?'<small>Referencias: '+esc(r.referencias_revision.join(', '))+'</small>':'')+'</td><td>'+esc(names[r.prenda]||r.prenda)+'</td><td>'+esc(r.talla)+'</td><td>'+esc(r.genero||'Ambos')+'</td><td>'+r.necesaria+'</td><td>'+esc(r.existencia??'Pendiente')+'</td><td>'+esc(r.faltante??'Pendiente')+'</td><td>'+esc(r.estado)+'</td></tr>').join('')||'<tr><td colspan="8">No hay prendas pendientes con tallas registradas para esta entrega. Revisa las personas sin tallas indicadas abajo.</td></tr>';
+    $('almDetail').innerHTML='<table class="alm-table"><thead><tr><th>Código</th><th>Persona</th><th>Prenda</th><th>Talla / tallaje</th><th>Origen</th></tr></thead><tbody>'+data.detalle.map(r=>'<tr><td>'+esc(r.codigo)+'</td><td>'+esc(r.nombre)+'</td><td>'+esc(names[r.prenda]||r.prenda)+'</td><td>'+esc(r.talla+' / '+r.genero)+'</td><td>'+esc(r.origen)+'</td></tr>').join('')+'</tbody></table>';
+    const warnings=data.advertencias.map(r=>r.codigo+' · '+r.nombre+': '+r.mensaje).concat(data.incidencias_inventario||[]);
+    if(data.referencias_sin_necesidad?.length)warnings.push('Referencias del inventario sin necesidad en esta entrega: '+data.referencias_sin_necesidad.map(r=>r.codigo).join(', ')+'.');
+    $('almReview').innerHTML=warnings.length?'<details open><summary>Datos por revisar ('+warnings.length+')</summary><ul>'+warnings.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>':'';
+    $('almExports').hidden=false;$('almInventorySection').hidden=false;
+    $('almExcel').href=endpoint+'?'+new URLSearchParams(data.token?{action:'excel',token:data.token}:{action:'excel',anio:data.anio,mes:data.mes,revision_dotaciones:data.revision_dotaciones,revision_equivalencias:data.revision_equivalencias});
+    $('almPdf').hidden=!data.token;if(data.token)$('almPdf').href=endpoint+'?'+new URLSearchParams({action:'pdf',token:data.token});
   }
-
-  function escapeHtml(str) {
-    return String(str == null ? "" : str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  // ── Paso 1: descargar Excel de tallas ──────────────────────────
-  document.getElementById("btnDescargarTallas").addEventListener("click", function () {
-    var fi = document.getElementById("tallasFechaInicio").value;
-    var ff = document.getElementById("tallasFechaFin").value;
-    if (!fi || !ff) {
-      mostrarMensaje("Selecciona el rango de fechas para exportar.", "error");
-      return;
-    }
-    var url =
-      "../Controller/TallasExistenciasController.php?action=exportar_tallas&fechaInicio=" +
-      encodeURIComponent(fi) +
-      "&fechaFin=" +
-      encodeURIComponent(ff);
-    window.location.href = url;
-  });
-
-  // ── Paso 2: subir y calcular ────────────────────────────────────
-  var form = document.getElementById("form-comparar");
-  var btnCalcular = document.getElementById("btnCalcular");
-  var seccionResultado = document.getElementById("seccionResultado");
-  var tablaResultado = document.getElementById("tablaResultado");
-  var cardSinMapear = document.getElementById("cardSinMapear");
-  var tablaSinMapear = document.getElementById("tablaSinMapear");
-  var btnInformeCompra = document.getElementById("btnInformeCompra");
-
-  var ultimoInforme = []; // guarda el último resultado calculado, para el Informe de Compra
-
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-
-    var archivoTallas = document.getElementById("archivoTallas").files[0];
-    var archivoExistencias = document.getElementById("archivoExistencias").files[0];
-
-    if (!archivoTallas || !archivoExistencias) {
-      mostrarMensaje("Selecciona los 2 archivos Excel.", "error");
-      return;
-    }
-
-    var formData = new FormData();
-    formData.append("archivo_tallas", archivoTallas);
-    formData.append("archivo_existencias", archivoExistencias);
-
-    btnCalcular.disabled = true;
-    btnCalcular.textContent = "Calculando...";
-    seccionResultado.style.display = "none";
-    divMensaje.style.display = "none";
-
-    fetch("../Controller/TallasExistenciasController.php?action=comparar", {
-      method: "POST",
-      body: formData,
-    })
-      .then(function (r) {
-        return r.json();
-      })
-      .then(function (data) {
-        btnCalcular.disabled = false;
-        btnCalcular.innerHTML = "&#10003; Calcular";
-
-        if (!data.success) {
-          mostrarMensaje("❌ " + (data.message || "Error al procesar los archivos."), "error");
-          return;
-        }
-
-        ultimoInforme = Array.isArray(data.informe) ? data.informe : [];
-        renderResultado(ultimoInforme);
-        renderSinMapear(data.sin_mapear);
-        seccionResultado.style.display = "block";
-        seccionResultado.scrollIntoView({ behavior: "smooth", block: "start" });
-      })
-      .catch(function () {
-        btnCalcular.disabled = false;
-        btnCalcular.innerHTML = "&#10003; Calcular";
-        mostrarMensaje("❌ Error de conexión.", "error");
-      });
-  });
-
-  function renderResultado(informe) {
-    var hayFaltantes = informe.some(function (f) {
-      return f.faltante > 0;
-    });
-    btnInformeCompra.disabled = !hayFaltantes;
-
-    if (!Array.isArray(informe) || informe.length === 0) {
-      tablaResultado.innerHTML =
-        '<tr><td colspan="6" style="text-align:center;color:#718096;padding:24px;">No hay datos para mostrar — revisa que ambos archivos tengan información.</td></tr>';
-      return;
-    }
-    tablaResultado.innerHTML = informe
-      .map(function (fila) {
-        var hayFaltante = fila.faltante > 0;
-        return (
-          '<tr class="' + (hayFaltante ? "fila-con-faltante" : "") + '">' +
-          "<td>" + escapeHtml(fila.prenda) + "</td>" +
-          "<td>" + escapeHtml(fila.talla) + "</td>" +
-          "<td>" + escapeHtml(fila.genero) + "</td>" +
-          "<td>" + fila.pedido + "</td>" +
-          "<td>" + fila.existencia + "</td>" +
-          '<td><span class="faltante-badge ' + (hayFaltante ? "si" : "no") + '">' + fila.faltante + "</span></td>" +
-          "</tr>"
-        );
-      })
-      .join("");
-  }
-
-  function renderSinMapear(sinMapear) {
-    if (!Array.isArray(sinMapear) || sinMapear.length === 0) {
-      cardSinMapear.style.display = "none";
-      return;
-    }
-    cardSinMapear.style.display = "block";
-    tablaSinMapear.innerHTML = sinMapear
-      .map(function (fila) {
-        return (
-          "<tr><td>" + escapeHtml(fila.codigo) + "</td><td>" + fila.existencia + "</td></tr>"
-        );
-      })
-      .join("");
-  }
-
-  // ── Informe de Compra (solo lo que falta) ───────────────────────
-  btnInformeCompra.addEventListener("click", function () {
-    var faltantes = ultimoInforme.filter(function (f) {
-      return f.faltante > 0;
-    });
-    if (faltantes.length === 0) return;
-
-    btnInformeCompra.disabled = true;
-    var textoOriginal = btnInformeCompra.innerHTML;
-    btnInformeCompra.textContent = "Generando...";
-
-    fetch("../Controller/TallasExistenciasController.php?action=informe_compra", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ informe: faltantes }),
-    })
-      .then(function (r) {
-        if (!r.ok) throw new Error("Error al generar el informe");
-        return r.blob();
-      })
-      .then(function (blob) {
-        var url = URL.createObjectURL(blob);
-        window.open(url, "_blank");
-        setTimeout(function () {
-          URL.revokeObjectURL(url);
-        }, 30000);
-      })
-      .catch(function () {
-        mostrarMensaje("❌ No se pudo generar el informe de compra.", "error");
-      })
-      .finally(function () {
-        btnInformeCompra.disabled = false;
-        btnInformeCompra.innerHTML = textoOriginal;
-      });
-  });
+  function reset(){data=null;$('almSummary').textContent='';$('almExports').hidden=true;$('almInventorySection').hidden=true;$('almRows').innerHTML='<tr><td colspan="8">Pulsa Consultar necesidades para actualizar la entrega seleccionada.</td></tr>';$('almDetail').textContent='';$('almReview').textContent='';$('almMessage').hidden=true;}
+  ['almYear','almMonth'].forEach(id=>$(id).addEventListener('change',reset));
+  $('almNeedsForm').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;lock(true);try{data=await json(endpoint+'?'+new URLSearchParams({action:'necesidades',anio:$('almYear').value,mes:$('almMonth').value}));render();message('Necesidades consultadas. Las prendas ya recibidas no se vuelven a pedir.');}catch(error){message(error.message,true);}finally{lock(false);}});
+  $('almInventoryForm').addEventListener('submit',async e=>{e.preventDefault();if(busy||!data)return;if(!$('almFile').files[0]||!$('almDate').value||!$('almAvailable').checked){message('Selecciona el archivo, su fecha de corte y confirma la disponibilidad.',true);return;}const body=new FormData();Object.entries({anio:data.anio,mes:data.mes,revision_dotaciones:data.revision_dotaciones,revision_equivalencias:data.revision_equivalencias,fecha_inventario:$('almDate').value,hoja_inventario:$('almSheet').value,disponibilidad_confirmada:'1'}).forEach(([key,value])=>body.append(key,value));body.append('archivo_existencias',$('almFile').files[0]);lock(true);try{const csrf=data.csrf;data=await json(endpoint+'?action=comparar',{method:'POST',headers:{'X-CSRF-Token':csrf},body});data.csrf=csrf;render();message('Cruce terminado. Referencias pendientes de revisión: '+data.pendientes_revision+'.');}catch(error){message(error.message,true);}finally{lock(false);}});
 });

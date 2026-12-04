@@ -1,4 +1,4 @@
-# Archivos sensibles o locales: nunca publicar datos de produccion
+# Datos y dependencias locales. No subir al repositorio público.
 .env
 .env.*
 !.env.example
@@ -8,10 +8,26 @@
 *.pfx
 *.bak
 *.backup
-*.sql
 *.sqlite
 *.sqlite3
+*.sqlite-wal
+*.sqlite-shm
 *.dbf
+*.db
+**/respaldos/
+**/vendor/
+node_modules/
+GestorDocumentosJN_DATOS_PRUEBA/
+temp_pdf/
+*.log
+.idea/
+.vscode/
+uploads/
+tests/dotaciones/formal-*.sqlite
+tests/dotaciones/verificacion-*.sqlite
+*.zip
+# Archivos sensibles o locales: nunca publicar datos de produccion
+*.sql
 /vendor/
 /node_modules/
 /.idea/
@@ -20,6 +36,5 @@
 /data/*.db
 /data/*.sqlite*
 /data/*.jsonl
-*.log
 Thumbs.db
 .DS_Store

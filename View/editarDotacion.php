@@ -11,6 +11,12 @@ if (!$id) {
     exit();
 }
 $pagina_actual = basename($_SERVER['PHP_SELF']);
+require_once __DIR__ . '/../Controller/DotacionesPruebaRepository.php';
+$registro = (new DotacionesPruebaRepository())->historic($id);
+if ($registro && PeriodoRules::signed($registro)) {
+    header('Location: Verdotacion.php?id=' . $id);
+    exit();
+}
 ?>
 <!doctype html>
 <html lang="es">
@@ -127,8 +133,8 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                 '<p class="prendas-grupo-label">🧥 Ropa de trabajo</p>' +
                 '<div class="prendas-grid">' +
                 bloquePrend('camisa', 'Camibuso', tallasRopa, r.camisa, r.camisa_talla, r.camisa_genero) +
-                bloquePrend('camisa_oxford', 'Camisa Oxford ' + adminBadge, tallasRopa, r.camisa_oxford, r.camisa_oxford_talla, r.camisa_oxford_genero) +
-                bloquePrend('camisa_polo', 'Camisa Polo ' + adminBadge, tallasRopa, r.camisa_polo, r.camisa_polo_talla, r.camisa_polo_genero) +
+                (r.camisa_oxford == 1 ? bloquePrend('camisa_oxford', 'Camisa Oxford ' + adminBadge, tallasRopa, r.camisa_oxford, r.camisa_oxford_talla, r.camisa_oxford_genero) : '') +
+                (r.camisa_polo == 1 ? bloquePrend('camisa_polo', 'Camisa Polo ' + adminBadge, tallasRopa, r.camisa_polo, r.camisa_polo_talla, r.camisa_polo_genero) : '') +
                 bloquePrend('pantalon', 'Pantalón', tallasPantalon, r.pantalon, r.pantalon_talla, r.pantalon_genero) +
                 bloquePrend('sudadera', 'Sudadera', tallasPantalon, r.sudadera, r.sudadera_talla, r.sudadera_genero) +
                 bloquePrend('jean', 'Jean', tallasPantalon, r.jean, r.jean_talla, r.jean_genero) +
@@ -181,7 +187,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                 '<input type="text" class="input input-readonly" value="' + r.codigo + '" readonly></div>' +
                 '<div class="form-group"><label>Nombre</label>' +
                 '<input type="text" class="input input-readonly" value="' + nombreMostrar + '" readonly></div>' +
-                '<div class="form-group"><label>Centro de Costos</label>' +
+                '<div class="form-group"><label>Área</label>' +
                 '<input type="text" class="input input-readonly" value="' + centroMostrar + '" readonly></div>' +
                 '<div class="form-group"><label for="fecha_entrega">Fecha de Entrega <span class="requerido">*</span></label>' +
                 '<input type="date" id="fecha_entrega" name="fecha_entrega" class="input" value="' + fecha + '" required></div>' +
@@ -191,15 +197,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                 '<option value="M"' + (r.genero === 'M' ? ' selected' : '') + '>Masculino</option>' +
                 '<option value="F"' + (r.genero === 'F' ? ' selected' : '') + '>Femenino</option>' +
                 '</select></div>' +
-                '</div>' +
-                '<fieldset class="carnet-deterioro">' +
-                '<legend>¿Cambio de carnet por deterioro?</legend>' +
-                '<div class="carnet-opciones">' +
-                '<label class="carnet-opcion"><input type="radio" name="cambio_carnet_deterioro" value="si"' +
-                (['si', 'sí', '1', 'true'].includes(String(r.cambio_carnet_deterioro).toLowerCase()) ? ' checked' : '') + '> Sí</label>' +
-                '<label class="carnet-opcion"><input type="radio" name="cambio_carnet_deterioro" value="no"' +
-                (['no', '0', 'false'].includes(String(r.cambio_carnet_deterioro).toLowerCase()) ? ' checked' : '') + '> No</label>' +
-                '</div></fieldset></div>' +
+                '</div></div>' +
 
                 // Prendas
                 '<div class="card-seccion">' +
@@ -278,6 +276,11 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
             }
             // ── Envío del formulario ──────────────────────────────────────
             document.getElementById('form-editar').addEventListener('submit', function(e) {
+                if (registroBloqueado) {
+                    e.preventDefault();
+                    mostrarMensaje('Entrega cerrada con ambas firmas. Solo permite consulta e impresión.', 'error');
+                    return;
+                }
                 e.preventDefault();
 
                 var fecha = document.getElementById('fecha_entrega').value;

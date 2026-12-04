@@ -1,151 +1,22 @@
-<?php require_once __DIR__ . '/../Config/demo.php'; ?>
 <?php
+require_once __DIR__.'/../Config/demo.php';
 session_start();
-if (!isset($_SESSION['user'])) {
-    header("Location: ../View/login.php");
-    exit();
-}
-$pagina_actual = basename($_SERVER['PHP_SELF']);
+if(!isset($_SESSION['user'])){header('Location: login.php');exit;}
+$pagina_actual=basename($_SERVER['PHP_SELF']);
 ?>
-<!doctype html>
-<html lang="es">
-
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="../IMG/LOGOWINDOW.png" />
-    <title>Tallas vs. Existencias – Jardines de San Nicolás</title>
-    <link rel="stylesheet" href="../CSS/variables.css" />
-    <link rel="stylesheet" href="../CSS/StyleDotacion.css" />
-    <link rel="stylesheet" href="../CSS/NewDotStyle.css" />
-</head>
-
-<body>
-    <?php include __DIR__ . '/partials/hamburger.php'; ?>
-
-    <div class="container">
-        <?php include __DIR__ . '/partials/sidebar.php'; ?>
-
-
-        <main class="main">
-            <header class="header">
-                <div style="display:flex;align-items:center;">
-                    <?php include __DIR__ . '/partials/icono_papelera_header.php'; ?>
-                    <div class="user">
-                        <span>👤 <?php echo $_SESSION['user']['nombre'] ?? 'Usuario'; ?></span>
-                    </div>
-                </div>
-            </header>
-
-            <section class="content">
-                <div class="top-bar">
-                    <h2>Tallas vs. Existencias</h2>
-                </div>
-
-                <p style="color:#718096;font-size:0.9rem;margin-bottom:18px;">
-                    Calcula automáticamente cuánto falta comprar por prenda, talla y género, comparando lo que
-                    pidieron los colaboradores contra lo que hay disponible en bodega.
-                    <a href="EquivalenciasBodega.php" style="color:var(--color-primario);font-weight:600;">Administrar equivalencias de bodega</a>
-                </p>
-
-                <div id="mensaje-resultado" class="mensaje-oculto"></div>
-
-                <!-- Paso 1: exportar tallas -->
-                <div class="card-seccion">
-                    <h3 class="seccion-titulo">Paso 1 — Descargar el Excel de tallas pedidas</h3>
-                    <p style="color:#718096;font-size:0.85rem;margin-bottom:14px;">
-                        Genera el Excel con las tallas pedidas por todos los colaboradores en el rango de fechas
-                        que elijas (mismo origen de datos que el Informe de Dotaciones).
-                    </p>
-                    <div class="exportar-wrap" style="justify-content:flex-start;">
-                        <div class="form-group">
-                            <label for="tallasFechaInicio">Desde</label>
-                            <input type="date" id="tallasFechaInicio" class="input">
-                        </div>
-                        <div class="form-group">
-                            <label for="tallasFechaFin">Hasta</label>
-                            <input type="date" id="tallasFechaFin" class="input">
-                        </div>
-                        <button class="btn btn-accion btn-excel" id="btnDescargarTallas" style="padding:9px 20px;font-size:0.85rem;">
-                            &#128196; Descargar Excel de Tallas
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Paso 2: subir y calcular -->
-                <div class="card-seccion">
-                    <h3 class="seccion-titulo">Paso 2 — Subir los 2 archivos y calcular</h3>
-                    <form id="form-comparar" novalidate>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label for="archivoTallas">Excel de tallas pedidas <small style="color:#a0aec0;">(el descargado en el Paso 1)</small></label>
-                                <input type="file" id="archivoTallas" class="input" accept=".xlsx,.xls">
-                            </div>
-                            <div class="form-group">
-                                <label for="archivoExistencias">Excel de existencias en bodega <small style="color:#a0aec0;">(el que envía almacén)</small></label>
-                                <input type="file" id="archivoExistencias" class="input" accept=".xlsx,.xls">
-                            </div>
-                        </div>
-                        <div class="botones-wrap" style="justify-content:flex-start;margin-top:16px;">
-                            <button type="submit" class="btn btn-guardar" id="btnCalcular">&#10003; Calcular</button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Resultado -->
-                <div id="seccionResultado" style="display:none;">
-
-                    <div class="card-seccion" id="cardSinMapear" style="display:none;">
-                        <h3 class="seccion-titulo">⚠️ Códigos de bodega sin equivalencia configurada</h3>
-                        <p style="color:#718096;font-size:0.85rem;margin-bottom:10px;">
-                            Estos códigos aparecen en el archivo de existencias pero no están en la tabla de
-                            equivalencias, así que no se contaron en el cálculo de abajo.
-                            <a href="EquivalenciasBodega.php" style="color:var(--color-primario);font-weight:600;">Ir a configurarlos</a>
-                        </p>
-                        <div class="tabla-container" style="border-radius:0;border:none;">
-                            <table>
-                                <thead><tr><th>Código</th><th>Existencia</th></tr></thead>
-                                <tbody id="tablaSinMapear"></tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div class="card-seccion">
-                        <div class="resultado-header">
-                            <h3 class="seccion-titulo" style="margin:0;">Resultado — qué falta comprar</h3>
-                            <button type="button" class="btn-informe-compra" id="btnInformeCompra" disabled>
-                                🛒 Generar Informe de Compra
-                            </button>
-                        </div>
-                        <div class="tabla-container tabla-resultado-wrap" style="border-radius:0;border:none;max-height:600px;overflow-y:auto;">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Prenda</th>
-                                        <th>Talla</th>
-                                        <th>Género</th>
-                                        <th>Total pedido</th>
-                                        <th>Existencia</th>
-                                        <th>Faltante a comprar</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tablaResultado"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <script src="../JS/ui-common.js"></script>
-    <script src="../JS/Script.js"></script>
-    <script src="../JS/TallasExistencias.js"></script>
-    <?php include __DIR__ . '/partials/hamburger_script.php'; ?>
-
-    <?php include __DIR__ . '/partials/modal_logout.php'; ?>
-
-<script src="../JS/demo.js"></script>
-</body>
-
-</html>
+<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Necesidades y existencias de dotación - Jardines de San Nicolás</title>
+<link rel="icon" href="../IMG/LOGOWINDOW.png"><link rel="stylesheet" href="../CSS/variables.css"><link rel="stylesheet" href="../CSS/StyleDotacion.css"><link rel="stylesheet" href="../CSS/NewDotStyle.css"><link rel="stylesheet" href="../CSS/Almacen.css?v=20261201"></head><body>
+<?php include __DIR__.'/partials/hamburger.php'; ?>
+<div class="container"><?php include __DIR__.'/partials/sidebar.php'; ?><main class="main"><header class="header"><div class="user">👤 <?=htmlspecialchars($_SESSION['user']['nombre']??'Usuario',ENT_QUOTES,'UTF-8')?></div></header><section class="content alm-panel">
+<div class="top-bar"><h2>Necesidades y existencias de dotación</h2></div>
+<div class="alm-toolbar"><a class="btn btn-cancelar" href="Dotacion.php">Volver a Dotaciones</a><a class="btn btn-accion" href="TallasExistencias.php">Necesidades y existencias</a><a class="btn btn-accion" href="EquivalenciasBodega.php">Equivalencias de almacén</a></div>
+<div id="almMessage" class="alm-message" role="status" hidden></div><p class="alm-muted">Consulta las prendas pendientes de cada entrega. Se usan las tallas preparadas para ese periodo; cuando no hay cambios, se reutilizan las vigentes o las de inducción vinculada. Los grupos ya recibidos se descuentan.</p>
+<section class="card-seccion"><h3 class="seccion-titulo">1. Consultar necesidades</h3><form id="almNeedsForm" class="alm-toolbar"><label>Año de entrega<input id="almYear" type="number" min="2020" max="2099" value="<?=date('Y')?>" class="input" required></label><label>Entrega<select id="almMonth" class="input"><option value="4">Abril</option><option value="8">Agosto</option><option value="12" selected>Diciembre</option></select></label><button id="almConsultar" class="btn btn-guardar" type="submit">Consultar necesidades</button></form>
+<p id="almSummary" class="alm-summary"></p><div id="almExports" class="alm-toolbar" hidden><a id="almExcel" class="btn btn-accion">Descargar Excel</a><a id="almPdf" class="btn btn-accion" target="_blank" rel="noopener" hidden>Ver PDF del cruce</a></div>
+<div class="alm-scroll"><table class="alm-table"><thead><tr><th>Código almacén</th><th>Prenda</th><th>Talla</th><th>Tallaje</th><th>Necesarias</th><th>Disponibles</th><th>A pedir</th><th>Estado</th></tr></thead><tbody id="almRows"><tr><td colspan="8">Selecciona el año y la entrega.</td></tr></tbody></table></div>
+<details class="alm-review"><summary>Personas y tallas incluidas</summary><div id="almDetail" class="alm-scroll"></div></details><div id="almReview" class="alm-review"></div></section>
+<section class="card-seccion" id="almInventorySection" hidden><h3 class="seccion-titulo">2. Comparar con almacén</h3><p class="alm-muted">Sube el inventario de almacén. No necesitas volver a subir el Excel de tallas. Las equivalencias deben estar verificadas para calcular el pedido.</p>
+<form id="almInventoryForm"><div class="form-grid"><label>Archivo de inventario<input id="almFile" type="file" class="input" accept=".xlsx,.xls,.xlsm" required></label><label>Fecha de corte del inventario<input id="almDate" type="date" class="input" required></label><label>Hoja del Excel (opcional)<input id="almSheet" type="text" class="input" maxlength="31" placeholder="Se usa la hoja activa si queda vacío"></label></div>
+<label class="alm-check"><input type="checkbox" id="almAvailable" required> Confirmo que las cantidades son disponibles para esta dotación, descontando las unidades comprometidas.</label><button id="almCompare" type="submit" class="btn btn-guardar">Calcular faltantes</button></form></section>
+</section></main></div><script src="../JS/TallasExistencias.js?v=20261201"></script><script src="../JS/ui-common.js"></script><script src="../JS/Script.js"></script>
+<?php include __DIR__.'/partials/hamburger_script.php';include __DIR__.'/partials/modal_logout.php'; ?><script src="../JS/demo.js"></script></body></html>

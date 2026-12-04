@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const R=require(require('node:path').resolve(__dirname,'../../JS/DotacionesPeriodoRules.js'));
+const sign='data:image/png;base64,AAAA';
+const a=(id,talla,cantidad=1,prevista=1)=>({id,talla,cantidad,prevista,genero:'M'});
+const shirt=a('camisa','M'),pants=a('pantalon','32'),boots=a('botas','39');
+const move=articulos=>({id:'client-move-123456',codigo:'DEMO001',anio:2027,periodo:2,tipo:'adelanto',modalidad:'completo',fecha:'2027-04-15',concepto:'Adelanto',observaciones:'',genero:'M',carnet:false,firmaTrabajador:sign,firmaEncargado:null,articulos});
+for(const items of [[shirt],[shirt,pants],[shirt,boots],[pants,boots]]) assert.throws(()=>R.validate({},move(items)),/tres grupos/);
+assert.throws(()=>R.validate({},move([a('camisa','M',1,2),pants,boots])),/cantidades previstas/);
+assert(R.validate({},move([shirt,pants,boots])));
+assert(R.validate({},{...move([shirt]),modalidad:'parcial'}));
+const legacy={codigo:'DEMO001',anio:2027,periodo:2,plan:{camisa:{cantidad:1,talla:'M',genero:'M'}},movimientos:[{...move([shirt]),id:'previous-move-123456'}]};
+assert.equal(R.closed(legacy),false);
+assert.equal(R.state(legacy,'2027-04-15'),'Adelantado parcialmente');
+assert(R.validate({'DEMO001|2027|2':legacy},move([pants,boots])));
+console.log('OK: cliente bloquea grupos faltantes y cantidades pendientes, permite completo válido/parcial y reconoce el registro anterior como pendiente.');

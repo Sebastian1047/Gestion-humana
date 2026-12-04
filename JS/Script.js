@@ -31,93 +31,50 @@ document.addEventListener("DOMContentLoaded", function () {
   var paginaActual = 1;
   var porPagina = 12; // cuántas tarjetas por página
   var todasLasPersonasOriginal = [];
-  var filtroSinNinguna = document.getElementById("filtroSinNinguna");
-  var filtroSinFirmaTrabajador = document.getElementById("filtroSinFirmaTrabajador");
-  var filtroSinFirmaEncargado = document.getElementById("filtroSinFirmaEncargado");
+  var filtroEstadoEntrega = document.getElementById('filtroEstadoEntrega');
   var contadorPersonas = document.getElementById("contadorPersonas");
-
-  // "registros_sin_firma" (las 4 firmas vacías a la vez) ya no sirve para
-  // detectar "le falta SOLO trabajador" o "le falta SOLO encargado" — desde
-  // que se completó la firma de encargado en todos los registros existentes,
-  // ese conteo quedó permanentemente en 0. Se evalúan trabajador y encargado
-  // por separado (la API ya trae registros_sin_firma_trabajador/_encargado).
-  function faltaFirmaTrabajador(p) {
-    return (parseInt(p.registros_sin_firma_trabajador) || 0) > 0;
+  var filtroAnioEntrega = document.getElementById('filtroAnioEntrega');
+  var filtroEntrega = document.getElementById('filtroEntrega');
+  var rangoActivo = null;
+  var versionConsulta = 0;
+  function filtrosConsulta() {
+    var params = new URLSearchParams();
+    if (filtroAnioEntrega && filtroAnioEntrega.value) params.set('anio', filtroAnioEntrega.value);
+    if (filtroEntrega && filtroEntrega.value) params.set('entrega', filtroEntrega.value);
+    if (rangoActivo) { params.set('fechaInicio', rangoActivo.desde); params.set('fechaFin', rangoActivo.hasta); }
+    return params.toString() ? '&' + params.toString() : '';
   }
-  function faltaFirmaEncargado(p) {
-    return (parseInt(p.registros_sin_firma_encargado) || 0) > 0;
-  }
-  function faltaAlgunaFirma(p) {
-    return faltaFirmaTrabajador(p) || faltaFirmaEncargado(p);
-  }
-  function estaCompleto(p) {
-    return !faltaAlgunaFirma(p) && (parseInt(p.total_registros) || 0) > 0;
-  }
-  // "registros_sin_firma" (las 4 firmas vacías a la vez) sigue siendo
-  // exactamente lo que significa "sin ninguna firma".
-  function sinNingunaFirma(p) {
-    return (parseInt(p.registros_sin_firma) || 0) > 0;
-  }
+  [filtroAnioEntrega, filtroEntrega].forEach(function (selector) {
+    if (selector) selector.addEventListener('change', function () { mostrarVistaPersonas(true); });
+  });
+  if (filtroAnioEntrega) fetch('../Controller/DotacionController.php?action=anios_entrega')
+    .then(function (r) { return r.json(); }).then(function (anios) {
+      if (!Array.isArray(anios) || !anios.length) return;
+      var seleccionado = Number(filtroAnioEntrega.value);
+      filtroAnioEntrega.textContent = '';
+      anios.forEach(function (anio) { var option = document.createElement('option'); option.value = anio; option.textContent = anio; option.selected = Number(anio) === seleccionado; filtroAnioEntrega.appendChild(option); });
+      if (anios.map(Number).indexOf(seleccionado) === -1) { filtroAnioEntrega.value = anios[0]; cargarPersonas(''); }
+    }).catch(function () { mostrarToast('No se pudieron cargar los años. Actualice la página.', 'aviso'); });
 
   // ── Carga inicial: mostrar todas las personas ──
   cargarPersonas("");
 
   // ── Aplica búsqueda por texto + filtros de firma juntos, sobre los datos
   //    ya cargados (sin volver a pedirlos al servidor) ──
+  function coincideEstadoEntrega(r) {
+    return r.estado === (filtroEstadoEntrega && filtroEstadoEntrega.value ? filtroEstadoEntrega.value : 'Pendiente');
+  }
   function aplicarFiltrosLocales() {
     var termino = buscadorPersona.value.trim().toLowerCase();
-    var soloSinNinguna = !!(filtroSinNinguna && filtroSinNinguna.checked);
-    var soloSinTrabajador = !!(filtroSinFirmaTrabajador && filtroSinFirmaTrabajador.checked);
-    var soloSinEncargado = !!(filtroSinFirmaEncargado && filtroSinFirmaEncargado.checked);
-
     todasLasPersonas = todasLasPersonasOriginal.filter(function (p) {
-      var coincideTexto =
-        termino === "" ||
-        (p.nombre_empleado || "").toLowerCase().includes(termino) ||
-        (p.codigo || "").toLowerCase().includes(termino);
-
-      var coincideSinNinguna = !soloSinNinguna || sinNingunaFirma(p);
-      var coincideSinTrabajador = !soloSinTrabajador || faltaFirmaTrabajador(p);
-      var coincideSinEncargado = !soloSinEncargado || faltaFirmaEncargado(p);
-
-      return (
-        coincideTexto &&
-        coincideSinNinguna &&
-        coincideSinTrabajador &&
-        coincideSinEncargado
-      );
+      var texto = (p.nombre_empleado || '').toLowerCase().includes(termino) || (p.codigo || '').toLowerCase().includes(termino);
+      return texto && Array.isArray(p.resumen_entregas) && p.resumen_entregas.some(coincideEstadoEntrega);
     });
-
-    actualizarContador(termino);
-
-    paginaActual = 1;
-    renderPersonas();
-  }
-
-  // ── Contador: total / firmados / sin firmar, sobre el resultado de la
-  //    búsqueda de texto (sin importar cuál checkbox esté marcado, para
-  //    mostrar siempre el desglose completo) ──────────────────────────
-  function actualizarContador(termino) {
-    if (!contadorPersonas) return;
-
-    var base = todasLasPersonasOriginal.filter(function (p) {
-      return (
-        termino === "" ||
-        (p.nombre_empleado || "").toLowerCase().includes(termino) ||
-        (p.codigo || "").toLowerCase().includes(termino)
-      );
-    });
-
-    var firmados = base.filter(estaCompleto).length;
-    var sinFirmar = base.filter(faltaAlgunaFirma).length;
-
-    contadorPersonas.innerHTML =
-      "Total: " +
-      base.length +
-      " &nbsp;·&nbsp; ✅ Firmados: " +
-      firmados +
-      " &nbsp;·&nbsp; ⚠️ Sin firmar: " +
-      sinFirmar;
+    if (contadorPersonas) {
+      var entregas = todasLasPersonas.reduce(function (total, p) { return total + p.resumen_entregas.filter(coincideEstadoEntrega).length; }, 0);
+      contadorPersonas.textContent = 'Personas: ' + todasLasPersonas.length + ' · Entregas que coinciden: ' + entregas;
+    }
+    paginaActual = 1; renderPersonas();
   }
 
   // ── Buscador: filtrar en tiempo real ──────────
@@ -126,10 +83,9 @@ document.addEventListener("DOMContentLoaded", function () {
     timeoutBusqueda = setTimeout(aplicarFiltrosLocales, 350);
   });
 
-  // ── Checkboxes de firma: todos se pueden combinar entre sí (no son
-  //    excluyentes) ──
-  [filtroSinNinguna, filtroSinFirmaTrabajador, filtroSinFirmaEncargado].forEach(function (chk) {
-    if (chk) chk.addEventListener("change", aplicarFiltrosLocales);
+  if (filtroEstadoEntrega) filtroEstadoEntrega.addEventListener('change', function () {
+    if (vistaRegistros.style.display !== 'none') mostrarVistaPersonas(true);
+    else aplicarFiltrosLocales();
   });
 
   // ── Volver al grid de personas ────────────────
@@ -145,17 +101,20 @@ document.addEventListener("DOMContentLoaded", function () {
   //  CARGAR PERSONAS
   // ===========================================
   function cargarPersonas(termino) {
+    var consulta = ++versionConsulta;
     personasGrid.innerHTML =
       '<div style="grid-column:1/-1;text-align:center;color:#718096;padding:32px 0;">Cargando...</div>';
 
     var url = "../Controller/DotacionController.php?action=listar_personas";
     if (termino) url += "&q=" + encodeURIComponent(termino);
+    url += filtrosConsulta();
 
     fetch(url)
       .then(function (r) {
         return r.json();
       })
       .then(function (data) {
+        if (consulta !== versionConsulta) return;
         if (data.error) {
           personasGrid.innerHTML =
             '<div style="grid-column:1/-1;text-align:center;color:#e53e3e;padding:32px 0;">❌ ' +
@@ -167,6 +126,7 @@ document.addEventListener("DOMContentLoaded", function () {
         aplicarFiltrosLocales(); // respeta el checkbox "sin firma" si ya estaba marcado
       })
       .catch(function () {
+        if (consulta !== versionConsulta) return;
         personasGrid.innerHTML =
           '<div style="grid-column:1/-1;text-align:center;color:#e53e3e;padding:32px 0;">❌ Error de conexión.</div>';
       });
@@ -176,46 +136,17 @@ document.addEventListener("DOMContentLoaded", function () {
   // CONSULTAR POR RANGO DE FECHAS
   // ===========================================
   function consultarPorFechas() {
-    var fechaInicio = document.getElementById("exportFechaInicio").value;
-    var fechaFin = document.getElementById("exportFechaFin").value;
-
-    if (!fechaInicio || !fechaFin) {
-      mostrarToast("Seleccione la fecha inicial y la fecha final.", "aviso");
-      return;
+    var fechaInicio = document.getElementById('exportFechaInicio').value;
+    var fechaFin = document.getElementById('exportFechaFin').value;
+    if (!fechaInicio && !fechaFin) {
+      rangoActivo = null; mostrarVistaPersonas(true); return;
     }
-
-    personasGrid.innerHTML =
-      '<div style="grid-column:1/-1;text-align:center;color:#718096;padding:32px 0;">Consultando registros...</div>';
-
-    fetch(
-      "../Controller/DotacionController.php?action=listar_por_fecha" +
-        "&fechaInicio=" +
-        encodeURIComponent(fechaInicio) +
-        "&fechaFin=" +
-        encodeURIComponent(fechaFin),
-    )
-      .then(function (r) {
-        return r.json();
-      })
-      .then(function (data) {
-        if (data.error) {
-          personasGrid.innerHTML =
-            '<div style="grid-column:1/-1;text-align:center;color:#e53e3e;padding:32px 0;">❌ ' +
-            data.error +
-            "</div>";
-
-          return;
-        }
-
-        todasLasPersonasOriginal = data;
-        aplicarFiltrosLocales(); // respeta el checkbox "sin firma" si ya estaba marcado
-      })
-      .catch(function () {
-        personasGrid.innerHTML =
-          '<div style="grid-column:1/-1;text-align:center;color:#e53e3e;padding:32px 0;">❌ Error de conexión.</div>';
-      });
+    if (!fechaInicio || !fechaFin || fechaInicio > fechaFin) {
+      mostrarToast('Seleccione un rango de fechas válido.', 'aviso'); return;
+    }
+    rangoActivo = { desde: fechaInicio, hasta: fechaFin };
+    mostrarVistaPersonas(true);
   }
-
   // ===========================================
   //  RENDERIZAR TARJETAS DE PERSONAS
   // ===========================================
@@ -241,8 +172,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // UN solo forEach, usando slice
     slice.forEach(function (p) {
-      var ultimaFecha = p.ultima_entrega ? p.ultima_entrega.split("T")[0] : "—";
-      var sinFirma = parseInt(p.registros_sin_firma) || 0;
+      var ultimaFecha = p.ultima_entrega ? p.ultima_entrega.split("T")[0] : "Sin entrega registrada";
 
       var card = document.createElement("div");
       card.className = "persona-card";
@@ -263,14 +193,18 @@ document.addEventListener("DOMContentLoaded", function () {
         (p.total_registros != 1 ? "s" : "") +
         "</span>" +
         "</div>" +
-        (sinFirma > 0
-          ? '<div style="font-size:0.78rem;color:#c53030;font-weight:600;margin-top:6px;">⚠️ ' +
-            sinFirma +
-            " sin ninguna firma</div>"
-          : "") +
         '<div style="font-size:0.78rem;color:#a0aec0;margin-top:8px;">Última entrega: ' +
         ultimaFecha +
         "</div>";
+
+      if ((filtroEstadoEntrega && filtroEstadoEntrega.value) && Array.isArray(p.resumen_entregas)) {
+        var pendientes = document.createElement('div');
+        pendientes.style.cssText = 'font-size:.8rem;color:#9b1c1c;font-weight:600;margin-top:8px;';
+        pendientes.textContent = 'Coincide con el filtro: ' + p.resumen_entregas.filter(coincideEstadoEntrega).map(function (r) {
+          return ({4:'Abril',8:'Agosto',12:'Diciembre'}[r.mes_entrega] || 'Entrega') + ' de ' + r.anio_entrega + ': ' + r.estado;
+        }).join(' · ');
+        card.appendChild(pendientes);
+      }
 
       card.addEventListener("click", function () {
         abrirPersona(
@@ -345,7 +279,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     fetch(
       "../Controller/DotacionController.php?action=listar_por_persona&codigo=" +
-        encodeURIComponent(codigo),
+        encodeURIComponent(codigo) + filtrosConsulta(),
     )
       .then(function (r) {
         return r.json();
@@ -358,7 +292,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "</td></tr>";
           return;
         }
-        renderRegistros(data);
+        renderRegistros(data, filtroAnioEntrega && filtroAnioEntrega.value ? Number(filtroAnioEntrega.value) : undefined);
       })
       .catch(function () {
         tablaRegistros.innerHTML =
@@ -369,8 +303,54 @@ document.addEventListener("DOMContentLoaded", function () {
   // ===========================================
   //  RENDERIZAR REGISTROS DE LA PERSONA
   // ===========================================
-  function renderRegistros(registros) {
+  function renderRegistros(registros, anioSeleccionado) {
+    registros = registros.filter(coincideEstadoEntrega);
     tablaRegistros.innerHTML = "";
+
+    var panel = tablaRegistros.closest('.panel-persona');
+    var barraAnterior = panel.querySelector('.acciones-comprobante-anual');
+    if (barraAnterior) barraAnterior.remove();
+    var periodos = registros.filter(function (r) { return r.es_periodo; });
+    var anios = Array.from(new Set(periodos.map(function (r) {
+      return Number(r.anio) - (Number(r.periodo) === 1 ? 1 : 0);
+    }))).sort(function (a, b) { return b - a; });
+    var soloPeriodos = periodos.length > 0 && periodos.length === registros.length;
+    var cabeceraAcciones = tablaRegistros.closest('table').querySelector('thead th:last-child');
+    cabeceraAcciones.hidden = soloPeriodos;
+    if (anios.length) {
+      if (anios.indexOf(anioSeleccionado) === -1) anioSeleccionado = anios[0];
+      var barra = document.createElement('div');
+      barra.className = 'acciones-comprobante-anual';
+      barra.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;background:#fff;border-bottom:1px solid #e2e8f0;';
+      var etiqueta = document.createElement('label');
+      etiqueta.textContent = 'Año: ';
+      var selector = document.createElement('select');
+      selector.setAttribute('aria-label', 'Año de las entregas');
+      selector.style.cssText = 'padding:6px;border:1px solid #cbd5e1;border-radius:5px;';
+      anios.forEach(function (anio) {
+        var opcion = document.createElement('option');
+        opcion.value = anio; opcion.textContent = anio; opcion.selected = anio === anioSeleccionado;
+        selector.appendChild(opcion);
+      });
+      etiqueta.appendChild(selector); barra.appendChild(etiqueta);
+      var ver = document.createElement('a');
+      ver.className = 'btn-accion btn-ver'; ver.textContent = 'Ver entregas';
+      var mesConsulta = filtroEntrega ? Number(filtroEntrega.value) : 0;
+      if (!mesConsulta) {
+        var coincidentes = periodos.filter(function (r) { return Number(r.anio) - (Number(r.periodo) === 1 ? 1 : 0) === anioSeleccionado; });
+        if (coincidentes.length) mesConsulta = Math.min.apply(null, coincidentes.map(function (r) { return {1:12,2:4,3:8}[r.periodo]; }));
+      }
+      var periodoConsulta = mesConsulta === 12 ? 1 : mesConsulta === 8 ? 3 : 2;
+      ver.href = 'NuevaDotacion.php?' + new URLSearchParams({ codigo: codigoActual, anio: anioSeleccionado + (periodoConsulta === 1 ? 1 : 0), periodo: periodoConsulta });
+      barra.appendChild(ver);
+      var imprimir = document.createElement('a');
+      imprimir.className = 'btn-accion btn-ver'; imprimir.textContent = 'Imprimir año';
+      imprimir.target = '_blank'; imprimir.rel = 'noopener';
+      imprimir.href = 'ComprobanteAnual.php?' + new URLSearchParams({ codigo: codigoActual, anio: anioSeleccionado });
+      barra.appendChild(imprimir);
+      selector.addEventListener('change', function () { renderRegistros(registros, Number(selector.value)); });
+      panel.insertBefore(barra, panel.querySelector('.tabla-container'));
+    }
 
     if (!registros.length) {
       tablaRegistros.innerHTML =
@@ -379,7 +359,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     registros.forEach(function (r) {
-      var fecha = r.fecha_entrega ? r.fecha_entrega.split("T")[0] : "—";
+      if (r.es_periodo && Number(r.anio) - (Number(r.periodo) === 1 ? 1 : 0) !== anioSeleccionado) return;
+      var fecha = r.fecha_entrega ? r.fecha_entrega.split("T")[0] : "Sin entrega registrada";
 
       var prendas = [];
       if (r.camisa == 1) prendas.push("Camisa " + (r.camisa_talla || ""));
@@ -398,6 +379,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
       var tr = document.createElement("tr");
       tr.setAttribute("data-id", r.id);
+      if (r.es_periodo) {
+        tr.innerHTML = '<td>' + fecha + '<br><small>Periodo ' + r.periodo + ' / ' + r.anio + '</small></td>' +
+          '<td>' + prendasTexto + '<br><small>' + (r.estado || 'Pendiente') + '</small></td>' +
+          '<td style="color:#718096;">' + (r.creado_por || '—') + '</td>' +
+          (soloPeriodos ? '' : '<td></td>');
+        tablaRegistros.appendChild(tr);
+        return;
+      }
       tr.innerHTML =
         "<td>" +
         fecha +
@@ -429,7 +418,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // ===========================================
   //  VOLVER A VISTA PERSONAS
   // ===========================================
-  function mostrarVistaPersonas() {
+  function mostrarVistaPersonas(conservarFiltros) {
     vistaRegistros.style.display = "none";
     vistaPersonas.style.display = "block";
     codigoActual = null;
@@ -437,10 +426,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // el término de búsqueda que llevó a esta persona, cargarPersonas()
     // volvía a pedir al servidor solo esa persona y la lista quedaba
     // "pegada" en ese único resultado hasta refrescar la página a mano.
-    buscadorPersona.value = "";
-    [filtroSinNinguna, filtroSinFirmaTrabajador, filtroSinFirmaEncargado].forEach(function (chk) {
-      if (chk) chk.checked = false;
-    });
+    if (!conservarFiltros) buscadorPersona.value = "";
     // Recargar por si se eliminó algo
     cargarPersonas("");
   }
