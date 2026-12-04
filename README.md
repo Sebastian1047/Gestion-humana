@@ -11,13 +11,21 @@ empresarial real.
 3. Si no aparece `sqlite` y el Codespace utiliza Ubuntu/Debian, instala la extensión
    de PHP correspondiente: `sudo apt-get update && sudo apt-get install -y php-sqlite3`.
    Reinicia el servidor PHP después de instalarla.
-4. Ejecuta: `php -S 0.0.0.0:8095 -t . router-red-local.php`
+4. Ejecuta: `bash INICIAR_CODESPACES.sh`
 5. En la pestaña **Puertos**, abre el 8095. Ingresa con **DEMO / DEMO**.
 
-El proyecto crea la base ficticia SQLite fuera de la carpeta pública, en el directorio
-hermano `GestorDocumentosJN_DATOS_PRUEBA`, y la inicializa con `data/demo.json`.
-La base nueva de Codespaces **no contiene** los movimientos guardados en el PC local.
-Para conservarlos, el propietario debe migrarlos por una vía privada y aprobada.
+El iniciador de Codespaces utiliza exclusivamente el directorio hermano
+`GestorDocumentosJN_DATOS_PRUEBA/codex-codespaces-v2`, fuera de la carpeta pública.
+La primera ejecución crea una base SQLite nueva sin registros del formato histórico.
+Contiene tres colaboradores ficticios: DEMO001 libre para registrar desde cero,
+DEMO002 con entregas cuatrimestrales cerradas y DEMO003 con un adelanto parcial.
+Los ejemplos se registran con las reglas y el repositorio de Codex, con imágenes
+de firma sintéticas. En las siguientes ejecuciones se conservan los datos de prueba.
+Las bases anteriores y las del PC local no se modifican ni se importan.
+
+Utiliza siempre `bash INICIAR_CODESPACES.sh` en lugar del comando PHP anterior
+para seleccionar la base nueva. `data/demo.json` conserva sus fixtures históricos
+exclusivamente para compatibilidad y pruebas existentes.
 
 **Seguridad:** el inicio de sesión DEMO usa credenciales públicas. Mantén el puerto
 8095 como **Privado** cuando habilites escritura en SQLite; un puerto público
