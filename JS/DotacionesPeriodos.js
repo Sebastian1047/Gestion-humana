@@ -131,10 +131,21 @@ document.addEventListener('DOMContentLoaded', async function () {
   ids.forEach(id => {
     const block = $('check_' + id).closest('.prenda-bloque');
     const qty = document.createElement('div'); qty.className = 'dp-qty';
-    qty.innerHTML = '<p class="dp-item-status" id="dpStatus_' + id + '"></p>';
+    qty.innerHTML = '<p class="dp-item-status" id="dpStatus_' + id + '"></p><p class="alm-ref" id="dpCode_' + id + '"></p>';
     block.appendChild(qty);
     $('check_' + id).addEventListener('change', syncGroups);
+    $(id + '_talla').addEventListener('change', refreshWarehouseCodes);
+    $('sexo_opuesto_' + id).addEventListener('change', refreshWarehouseCodes);
   });
+  function refreshWarehouseCodes() {
+    const A=window.AlmacenReferencias;if(!A)return;
+    const plan=record()?.plan||{},gender=$('genero').value;
+    ids.forEach(id=>{
+      const p=plan[id], actualGender=p?.genero||($('sexo_opuesto_'+id).checked?{M:'F',F:'M'}[gender]:gender);
+      A.paint($('dpCode_'+id),id,p?.talla||$(id+'_talla').value,actualGender);
+    });
+    [1,2,3].forEach(g=>{if($('dpNextCode'+g))A.paint($('dpNextCode'+g),$('dpNextItem'+g).value,$('dpNextSize'+g).value,$('dpNextGender'+g).value);});
+  }
   function syncGroups() {
     const r = record(), plan = r?.plan || {}, given = R.totals(r), chosen = {};
     Object.keys(plan).forEach(id => { chosen[R.catalog[id][1]] = id; });
@@ -151,6 +162,7 @@ document.addEventListener('DOMContentLoaded', async function () {
       chk.closest('.prenda-bloque').classList.toggle('dp-reserved', !!excluded || !!complete);
       $('dpStatus_' + id).textContent = excluded ? 'No disponible: hay otra prenda elegida o reservada en este grupo.' : p ? 'Recibidas: ' + (given[id] || 0) + ' · Pendientes: ' + (p.cantidad - (given[id] || 0)) : 'Disponible · selección opcional';
     });
+    refreshWarehouseCodes();
   }
   function initSignatures(type) {
     const init = who => initFirmaCanvas({ canvas: 'canvas_' + who, hidden: 'firma_' + who + '_data', wrap: 'wrap_' + who, btnLimpiar: 'limpiar_' + who, estado: 'estado_' + who, capturaEnSuelta: true, dpiAware: false, formato: 'image/png' });
@@ -189,7 +201,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     $('dpAction').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   const futureGroups = [[1,'Prenda superior'],[2,'Prenda inferior u overol'],[3,'Calzado']];
-  $('dpFutureItems').innerHTML = futureGroups.map(([g,label]) => '<div class="dp-next-item"><strong>' + label + '</strong><label>Prenda<select class="input" id="dpNextItem' + g + '"><option value="">Selecciona</option>' + ids.filter(id => R.catalog[id][1] === g).map(id => '<option value="' + id + '">' + esc(R.catalog[id][0]) + '</option>').join('') + '</select></label><label>Talla<select class="input" id="dpNextSize' + g + '"><option value="">Selecciona</option>' + R.sizeOptions(g).map(v => '<option value="' + v + '">' + v + '</option>').join('') + '</select></label><label>Tallaje<select class="input" id="dpNextGender' + g + '"><option value="">Selecciona</option><option value="M">Masculino</option><option value="F">Femenino</option></select></label></div>').join('');
+  $('dpFutureItems').innerHTML = futureGroups.map(([g,label]) => '<div class="dp-next-item"><strong>' + label + '</strong><label>Prenda<select class="input" id="dpNextItem' + g + '"><option value="">Selecciona</option>' + ids.filter(id => R.catalog[id][1] === g).map(id => '<option value="' + id + '">' + esc(R.catalog[id][0]) + '</option>').join('') + '</select></label><label>Talla<select class="input" id="dpNextSize' + g + '"><option value="">Selecciona</option>' + R.sizeOptions(g).map(v => '<option value="' + v + '">' + v + '</option>').join('') + '</select></label><label>Tallaje<select class="input" id="dpNextGender' + g + '"><option value="">Selecciona</option><option value="M">Masculino</option><option value="F">Femenino</option></select></label><p class="alm-ref" id="dpNextCode' + g + '"></p></div>').join('');
   function futureTarget() { return R.nextPeriod(coverageYear(period),period); }
   function completedCurrent() { return !!employee && !!period && R.state(record()) === 'Completado'; }
   function latestCurrent() {
@@ -244,11 +256,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     futureGroups.forEach(([g]) => { const a = chosen[g]; $('dpNextItem' + g).value = a?.id || ''; $('dpNextSize' + g).value = a?.talla || ''; $('dpNextGender' + g).value = a?.genero || $('genero').value; ['dpNextItem','dpNextSize','dpNextGender'].forEach(prefix=>$(prefix+g).disabled=reserved.has(g)); });
     $('dpFutureTitle').textContent = (editingNext() ? 'Editar tallas guardadas para la entrega de ' : 'Tallas para la entrega de ') + deliveryLabel(target.anio,target.periodo);
     futureDirty = false; $('dpFutureMessage').hidden = true; $('dpFuturePanel').hidden = false;
+    refreshWarehouseCodes();
     $('dpFuturePanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   $('dpFutureButton').addEventListener('click', openFuture);
   $('dpCancelFuture').addEventListener('click', closeFuture);
-  $('dpFutureItems').addEventListener('change', () => { futureDirty = true; });
+  $('dpFutureItems').addEventListener('change', () => { futureDirty = true; refreshWarehouseCodes(); });
   $('dpSaveFuture').addEventListener('click', async () => {
     if (editingNext() && !latestCurrent()) return;
     if (busy || (action !== 'normal' && !editingNext()) || !employee || !period || !ready) return;
@@ -357,6 +370,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   document.addEventListener('click', e => { if (!$('sugerencias').contains(e.target) && e.target !== $('busqueda')) $('sugerencias').style.display = 'none'; });
 
 
+  window.AlmacenReferencias?.load().then(refreshWarehouseCodes);
   render();
   try {
     const response = await fetch(endpoint, { credentials: 'same-origin' }); const data = await response.json();

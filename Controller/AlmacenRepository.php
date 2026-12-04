@@ -5,6 +5,7 @@ require_once __DIR__.'/PeriodoRules.php';
 final class AlmacenRepository {
     private PDO $db;
     public function __construct(?string $file=null) {
+        $usingDefault = $file === null;
         $file??=getenv('GH_ALMACEN_TEST_DB')?:almacenDir().'/almacen.sqlite';
         if(!is_dir(dirname($file)))mkdir(dirname($file),0700,true);
         $this->db=new PDO('sqlite:'.$file,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
@@ -13,6 +14,9 @@ CREATE TABLE IF NOT EXISTS equivalencias(id INTEGER PRIMARY KEY AUTOINCREMENT,co
 CREATE TABLE IF NOT EXISTS auditoria(id INTEGER PRIMARY KEY,fecha TEXT DEFAULT CURRENT_TIMESTAMP,usuario TEXT NOT NULL,accion TEXT NOT NULL,datos TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS informes(token TEXT PRIMARY KEY,usuario TEXT NOT NULL,fecha TEXT DEFAULT CURRENT_TIMESTAMP,datos TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS importacion(id INTEGER PRIMARY KEY CHECK(id=1));");
+        // Catálogo de referencia de Codex: se importa una sola vez, sin alterar registros existentes.
+        $reference = __DIR__ . "/../data/equivalencias_js_referencia.json";
+        if ($usingDefault && is_file($reference)) $this->importReference($reference, "CATALOGO_DEMO");
     }
     public function revision(): int {return (int)$this->db->query('SELECT revision FROM meta WHERE id=1')->fetchColumn();}
     public function all(bool $includeInactive=false): array {return $this->db->query('SELECT * FROM equivalencias '.($includeInactive?'':'WHERE activa=1 ').'ORDER BY codigo_bodega')->fetchAll();}

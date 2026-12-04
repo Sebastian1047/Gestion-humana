@@ -21,7 +21,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
     <link rel="stylesheet" href="../CSS/StyleDotacion.css" />
     <link rel="stylesheet" href="../CSS/NewDotStyle.css" />
 
-    <link rel="stylesheet" href="../CSS/DotacionesPeriodos.css?v=20261201cierre" />
+    <link rel="stylesheet" href="../CSS/DotacionesPeriodos.css?v=20261204codigos" />
 </head>
 
 <body>
@@ -545,6 +545,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
     <script src="../JS/ui-common.js"></script>
     <script src="../JS/firma-canvas.js"></script>
     <script src="../JS/DotacionesPeriodoRules.js?v=<?= filemtime(__DIR__ . '/../JS/DotacionesPeriodoRules.js') ?>"></script>
+    <script src="../JS/AlmacenReferencias.js?v=20261204"></script>
     <script src="../JS/DotacionesPeriodos.js?v=<?= filemtime(__DIR__ . '/../JS/DotacionesPeriodos.js') ?>"></script>
     <script src="../JS/Script.js"></script>
     <?php include __DIR__ . '/partials/hamburger_script.php'; ?>
