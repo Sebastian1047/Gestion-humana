@@ -19,9 +19,11 @@ try {
     if($_SERVER['REQUEST_METHOD']!=='POST'||$action!=='comparar')demoJson(['error'=>'Método no permitido.'],405);
     almacenCheckCsrf();
     if((string)($_POST['revision_dotaciones']??'')!==(string)$state['revision']||(string)($_POST['revision_equivalencias']??'')!==(string)$eqRevision)throw new UnexpectedValueException('Las tallas, entregas o equivalencias cambiaron. Consulta las necesidades de nuevo.');
-    if(($_POST['disponibilidad_confirmada']??'')!=='1')throw new DomainException('Confirma que el archivo informa cantidades disponibles, descontando unidades comprometidas.');
-    $date=(string)($_POST['fecha_inventario']??'');PeriodoRules::date($date);$file=$_FILES['archivo_existencias']??null;
+    $date=(string)($_POST['fecha_inventario']??'');if($date!=='')PeriodoRules::date($date);$file=$_FILES['archivo_existencias']??null;
     if(!$file||$file['error']!==UPLOAD_ERR_OK||$file['size']>8*1024*1024||!in_array(strtolower(pathinfo($file['name'],PATHINFO_EXTENSION)),['xlsx','xls','xlsm'],true))throw new DomainException('Selecciona un archivo Excel de inventario válido, de hasta 8 MB.');
+    $sizes=$_FILES['archivo_tallas']??null;
+    if(!$sizes||$sizes['error']!==UPLOAD_ERR_OK||$sizes['size']>8*1024*1024||!in_array(strtolower(pathinfo($sizes['name'],PATHINFO_EXTENSION)),['xlsx','xls','xlsm'],true))throw new DomainException('Selecciona el Excel de tallas descargado en el Paso 1, de hasta 8 MB.');
+    AlmacenExcel::validateDemand($sizes['tmp_name'],$data);
     $inventory=AlmacenExcel::inventory($file['tmp_name'],trim((string)($_POST['hoja_inventario']??'')));$data=AlmacenNecesidades::compare($data,$inventory,$date);$data['hoja_inventario']=$inventory['hoja'];$data['archivo_inventario']=substr(basename($file['name']),0,150);
     $fresh=$repo->state();if($fresh['revision']!==$state['revision']||$store->revision()!==$eqRevision)throw new UnexpectedValueException('Los datos cambiaron durante el cálculo. Vuelve a consultar.');
     $data['token']=$store->snapshot($data,almacenUser());demoJson($data);

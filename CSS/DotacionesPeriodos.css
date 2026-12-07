@@ -10,4 +10,24 @@
 
 .dp-next-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0 18px}.dp-next-summary{font-size:.85rem;color:#536477;line-height:1.5;margin:0}.dp-next-panel{padding:18px;margin:14px 0 22px;background:#f7fafc;border:1px solid #cbd5e0;border-radius:7px}.dp-next-panel h4{margin:0 0 10px;color:#780606}.dp-next-panel p{font-size:.9rem;line-height:1.5}.dp-next-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.dp-next-item{padding:14px;background:#fff;border:1px solid #dce2ea;border-radius:6px}.dp-next-item label{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:.85rem}.dp-next-item .input{width:100%;box-sizing:border-box}.dp-next-toolbar .btn:disabled{opacity:.5;cursor:not-allowed}@media(max-width:760px){.dp-next-grid{grid-template-columns:1fr}}
 
+/* Contraste de acciones de entrega y preparación de tallas. */
+#dpDetail button[data-action], #dpFutureButton, #dpSaveFuture, #dpCancelFuture {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 10px 16px;
+  min-height: 38px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#dpDetail button[data-action="normal"], #dpFutureButton { background: #800b0b; color: #fff; border-color: #800b0b; }
+#dpDetail button[data-action="normal"]:hover:not(:disabled), #dpFutureButton:hover:not(:disabled) { background: #600808; border-color: #600808; }
+#dpDetail button[data-action="adelanto"] { background: #245b85; color: #fff; border-color: #245b85; }
+#dpDetail button[data-action="adelanto"]:hover:not(:disabled) { background: #194462; border-color: #194462; }
+#dpSaveFuture { background: #1b6941; color: #fff; border-color: #1b6941; }
+#dpSaveFuture:hover:not(:disabled) { background: #145131; border-color: #145131; }
+#dpCancelFuture { background: #fff; color: #334155; border-color: #64748b; }
+#dpCancelFuture:hover:not(:disabled) { background: #e8edf3; }
+#dpDetail button[data-action]:focus-visible, #dpFutureButton:focus-visible, #dpSaveFuture:focus-visible, #dpCancelFuture:focus-visible { outline: 3px solid #b7791f; outline-offset: 3px; }
+#dpDetail button[data-action]:disabled, #dpFutureButton:disabled, #dpSaveFuture:disabled, #dpCancelFuture:disabled { background: #e2e8f0; color: #64748b; border-color: #cbd5e1; opacity: 1; cursor: not-allowed; box-shadow: none; }
+
 .alm-ref{font-size:.78rem;line-height:1.4;color:#475569;margin:7px 0 0;overflow-wrap:anywhere}.alm-ref.pending{color:#805311}.alm-ref.verified{color:#17613d;font-weight:650}

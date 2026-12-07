@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs');
-const root=require('node:path').resolve(__dirname,'../..');const R=require(root+'/JS/DotacionesPeriodoRules.js');
+const root=require('path').resolve(__dirname,'../..');const R=require(root+'/JS/DotacionesPeriodoRules.js');
 const base={id:'unit-test-123456',codigo:'DEMO001',anio:2027,periodo:2,fecha:'2027-04-15',tipo:'adelanto',modalidad:'parcial',concepto:'Entrega',observaciones:'',genero:'M',carnet:false,firmaTrabajador:'data:image/png;base64,AAAA',firmaEncargado:null};
 const item={id:'camisa',cantidad:1,prevista:1,talla:'M',genero:'M'};
 assert(R.validate({},{...base,articulos:[item]}));

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('node:vm');
-const root=require('node:path').resolve(__dirname,'../..'),R=require(root+'/JS/DotacionesPeriodoRules.js');
+const root=require('path').resolve(__dirname,'../..'),R=require(root+'/JS/DotacionesPeriodoRules.js');
 assert.deepEqual(R.deliveryPeriods(2027),[{anio:2027,periodo:2,mesEntrega:4},{anio:2027,periodo:3,mesEntrega:8},{anio:2028,periodo:1,mesEntrega:12}]);
 for(const entry of R.deliveryPeriods(2027))assert.equal(R.schedule(entry.anio,entry.periodo).year,2027);
 const source=fs.readFileSync(root+'/JS/DotacionesPeriodos.js','utf8');

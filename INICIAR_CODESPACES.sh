@@ -5,6 +5,8 @@ cd "$(dirname "$0")"
 ROOT="$(pwd -P)"
 DATA="$(dirname "$ROOT")/GestorDocumentosJN_DATOS_PRUEBA/codex-codespaces-v2"
 mkdir -p "$DATA"
+# Codespaces es Linux: no activar el motor Windows LocalDB.
+export GH_STORAGE=sqlite
 export GH_DOTACIONES_TEST_DB="$DATA/gestion_humana.sqlite"
 export GH_INDUCCION_TEST_DB="$DATA/induccion.sqlite"
 export GH_ALMACEN_TEST_DB="$DATA/almacen.sqlite"

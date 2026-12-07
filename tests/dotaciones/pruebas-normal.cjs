@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('node:vm');
-const p=require('node:path').resolve(__dirname,'../..'),R=require(p+'/JS/DotacionesPeriodoRules.js');
+const p=require('path').resolve(__dirname,'../..'),R=require(p+'/JS/DotacionesPeriodoRules.js');
 const a=(id,talla)=>({id,talla,genero:'M',cantidad:1,prevista:1}),shirt=a('camisa','M'),pants=a('pantalon','32'),boots=a('botas','39');
 const m=articulos=>({id:'normal-client-123456',codigo:'DEMO001',anio:2027,periodo:1,tipo:'normal',modalidad:'completo',fecha:'2026-12-15',observaciones:'',genero:'M',carnet:false,firmaTrabajador:'data:image/png;base64,AAAA',firmaEncargado:'data:image/png;base64,AAAA',articulos});
 assert.throws(()=>R.validate({},m([shirt])),/tres grupos/);assert.throws(()=>R.validate({},m([shirt,pants])),/tres grupos/);assert(R.validate({},m([shirt,pants,boots])));

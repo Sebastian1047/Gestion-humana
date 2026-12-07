@@ -226,6 +226,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   }
   function closeFuture() { $('dpFuturePanel').hidden = true; futureDirty = false; $('dpFutureMessage').hidden = true; }
   function updateFutureInfo() {
+    $('dpFutureCard').hidden = action !== 'normal' || completedCurrent();
     $('dpFutureSection').hidden = action !== 'normal' && !editingNext();
     $('dpFutureButton').textContent = editingNext() ? 'Editar próxima entrega' : 'Registrar tallas para la próxima entrega';
     if (!employee || !period || !ready) { $('dpFutureButton').disabled = true; $('dpFutureSummary').textContent = ''; return; }
@@ -273,6 +274,7 @@ document.addEventListener('DOMContentLoaded', async function () {
       futureDirty = false; updateFutureInfo();
       $('dpFutureMessage').textContent = 'Tallas guardadas para la próxima entrega. La entrega actual y sus firmas no cambiaron.';
       $('dpFutureMessage').className = 'dp-message'; $('dpFutureMessage').hidden = false;
+
     } catch (e) { $('dpFutureMessage').textContent = e.message; $('dpFutureMessage').className = 'dp-message error'; $('dpFutureMessage').hidden = false; }
     finally { busy = false; button.disabled = false; $('btn-guardar').disabled = false; }
   });
@@ -310,6 +312,7 @@ document.addEventListener('DOMContentLoaded', async function () {
       if (missing.length) throw Error('No se guardó el registro. Revisa lo siguiente:\n• ' + missing.join('\n• '));
       R.validate(records, move);
       accept(await request('commit', { move })); closeAction(); resetCarnet(); render(); message(move.tipo === 'normal' ? 'Entrega guardada y cerrada con ambas firmas. Disponible solo para consulta e impresión.' : 'Adelanto guardado. La dotación y su historial quedaron actualizados.');
+      if (move.tipo === 'normal') mostrarGuardadoExitoso();
     } catch (error) { message(error.message, true); }
     finally { busy = false; button.disabled = false; button.textContent = originalText; button.removeAttribute('aria-busy'); }
   });

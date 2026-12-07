@@ -1,0 +1,3 @@
+<?php
+// Ejemplo; configurar solo después de adaptar SqlServerLocal a su entorno.
+return ['driver'=>'sqlserver'];

@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict');
-const R=require(require('node:path').resolve(__dirname,'../../JS/DotacionesPeriodoRules.js'));
+const R=require(require('path').join(__dirname,'../../JS/DotacionesPeriodoRules.js'));
 const cases=JSON.parse(fs.readFileSync(__dirname+'/casos-calendario.json','utf8'));
 const items=[{id:'camisa',talla:'M',genero:'M',cantidad:1,prevista:1},{id:'pantalon',talla:'32',genero:'M',cantidad:1,prevista:1},{id:'botas',talla:'39',genero:'M',cantidad:1,prevista:1}];
 for(const [anio,periodo,tipo,fecha,expected] of cases){

@@ -1,8 +1,8 @@
 # Gestión Humana – DEMO actualizada por Codex
 
-Esta versión conserva los avances locales del módulo Dotaciones: registros por periodo,
-adelantos, SQLite, firmas, comprobantes y control de tallas. No es la aplicación
-empresarial real.
+Actualización de código Codex del 7 de diciembre de 2026. Incluye tallas futuras,
+contraste de botones, comprobantes e informes anuales y repositorios SQLite/SQL Server.
+Codespaces usa exclusivamente SQLite. No es la aplicación empresarial real.
 
 ## Ejecutar en GitHub Codespaces
 
@@ -22,6 +22,7 @@ DEMO002 con entregas cuatrimestrales cerradas y DEMO003 con un adelanto parcial.
 Los ejemplos se registran con las reglas y el repositorio de Codex, con imágenes
 de firma sintéticas. En las siguientes ejecuciones se conservan los datos de prueba.
 Las bases anteriores y las del PC local no se modifican ni se importan.
+El ZIP entrega data/demo.json vacío; se conservan los colaboradores ficticios de GitHub y el catálogo de referencias ya disponible para poder probar las pantallas.
 
 Utiliza siempre `bash INICIAR_CODESPACES.sh` en lugar del comando PHP anterior
 para seleccionar la base nueva. `data/demo.json` conserva sus fixtures históricos
@@ -48,3 +49,14 @@ en esta copia GitHub. Ver documentación para configurar el entorno.
 
 **Alcance:** DEMO local sin conexiones reales, no poner en producción sin revisar
 autenticación, migración, autorización, backups y privacidad.
+
+## Dependencias Excel/PDF y almacenamiento
+
+Se incluyen los manifiestos Composer del ZIP, no vendor. Si se requieren las bibliotecas en Codespaces, instalar las extensiones PHP que solicite Composer y ejecutar desde la raíz:
+
+```bash
+mkdir -p ../GestorDocumentosJN_DATOS_PRUEBA/librerias
+COMPOSER_VENDOR_DIR="$(cd ../GestorDocumentosJN_DATOS_PRUEBA/librerias && pwd)/vendor" composer install --working-dir=Dependencias_Excel_PDF --no-dev
+```
+
+Las herramientas LocalDB de Windows son de desarrollo. No se activa SQL Server en Codespaces ni se importa la estructura SQL empresarial que acompaña al ZIP; esa estructura requiere una adaptación privada y autorizada. Algunos tests históricos requieren actualización para las reglas actuales.

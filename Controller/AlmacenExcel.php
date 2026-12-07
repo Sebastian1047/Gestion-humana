@@ -37,6 +37,26 @@ final class AlmacenExcel {
             return ['codigos'=>$result,'incidencias'=>$issues,'hoja'=>$sheet->getTitle()];
         }finally{$book->disconnectWorksheets();}
     }
+    public static function validateDemand(string $file,array $report): void {
+        almacenLibraries();$book=\PhpOffice\PhpSpreadsheet\IOFactory::load($file);
+        try {
+            $control=$book->getSheetByName('Entrega');$detail=$book->getSheetByName('Detalle por persona');
+            if(!$control||!$detail||(string)$control->getCell('B1')->getValue()!=='TALLAS_ENTREGA_V1')throw new DomainException('Sube el Excel de tallas generado en el Paso 1.');
+            if((string)$control->getCell('B2')->getValue()!==(string)$report['anio']||(string)$control->getCell('B3')->getValue()!==(string)$report['mes'])throw new DomainException('El Excel de tallas no corresponde al año y mes seleccionados.');
+            if($detail->getHighestDataRow()>20000)throw new DomainException('El archivo de tallas es demasiado grande.');
+            $expected=[];foreach($report['detalle'] as $r)$expected[]=array_map('strval',[$r['codigo'],$r['nombre'],$r['area'],PeriodoRules::CATALOG[$r['prenda']][0],$r['talla'],$r['genero'],1,$r['codigo_bodega']??'',$r['origen'],$r['estado']]);
+            $actual=[];
+            for($row=2;$row<=$detail->getHighestDataRow();$row++){
+                $values=[];for($col=1;$col<=10;$col++){$cell=$detail->getCell([$col,$row]);if($cell->getDataType()==='f')throw new DomainException('El Excel de tallas contiene fórmulas o cambios. Descárgalo nuevamente.');$values[]=(string)($cell->getValue()??'');}
+                if(count(array_filter($values,fn($v)=>$v!=='')))$actual[]=$values;
+            }
+            sort($expected);sort($actual);
+            if($actual!==$expected)throw new DomainException('Las tallas del archivo cambiaron o ya no coinciden con el sistema. Descarga nuevamente el Excel del Paso 1.');
+            $summary=$book->getSheetByName('Consolidado');
+            if(!$summary||$summary->getHighestDataRow()!==5+count($report['resumen']))throw new DomainException('El consolidado del archivo fue modificado. Descárgalo nuevamente.');
+            foreach($report['resumen'] as $i=>$r){$expectedRow=[$r['codigo_bodega']??'',$r['descripcion'],PeriodoRules::CATALOG[$r['prenda']][0],$r['talla'],$r['genero']===''?'Ambos':$r['genero'],$r['necesaria']];foreach($expectedRow as $j=>$value){$cell=$summary->getCell([$j+1,$i+6]);if($cell->getDataType()==='f'||(string)($cell->getValue()??'')!==(string)$value)throw new DomainException('El consolidado del archivo fue modificado. Descárgalo nuevamente.');}}
+        } finally {$book->disconnectWorksheets();}
+    }
     public static function download(array $report): void {
         almacenLibraries();$book=new \PhpOffice\PhpSpreadsheet\Spreadsheet();$sheet=$book->getActiveSheet();$sheet->setTitle('Consolidado');
         $sheet->setCellValue('A1','Necesidades de dotación - Jardines de San Nicolás');$sheet->setCellValue('A2','Año: '.$report['anio'].' / Entrega: '.$report['mes']);$sheet->setCellValue('A3','Inventario: '.($report['fecha_inventario']??'Sin cruce').' / Personas: '.$report['personas']);
@@ -45,6 +65,7 @@ final class AlmacenExcel {
         $detail=$book->createSheet();$detail->setTitle('Detalle por persona');$matrix=[['Código persona','Nombre','Área','Prenda','Talla','Tallaje','Cantidad pendiente','Código almacén','Origen de tallas','Estado']];
         foreach($report['detalle'] as $r)$matrix[]=[$r['codigo'],$r['nombre'],$r['area'],PeriodoRules::CATALOG[$r['prenda']][0],$r['talla'],$r['genero'],1,$r['codigo_bodega']??'',$r['origen'],$r['estado']];self::write($detail,$matrix);
         $warnings=$book->createSheet();$warnings->setTitle('Revisión');$matrix=[['Código persona o referencia','Nombre','Incidencia']];foreach($report['advertencias'] as $r)$matrix[]=[$r['codigo'],$r['nombre'],$r['mensaje']];foreach($report['incidencias_inventario']??[] as $issue)$matrix[]=['','',$issue];foreach($report['resumen'] as $r)if($r['faltante']===null)$matrix[]=[$r['codigo_bodega']??implode(', ',$r['referencias_revision']),PeriodoRules::CATALOG[$r['prenda']][0].' '.$r['talla'],$r['estado']];self::write($warnings,$matrix);
+        $control=$book->createSheet();$control->setTitle('Entrega');self::write($control,[['Campo','Valor'],['Año',$report['anio']],['Mes',$report['mes']]]);$control->setCellValue('B1','TALLAS_ENTREGA_V1');
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');header('Content-Disposition: attachment; filename="Necesidades_dotacion_'.$report['anio'].'_'.$report['mes'].'.xlsx"');(new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save('php://output');$book->disconnectWorksheets();
     }
     private static function write($sheet,array $matrix,int $start=1): void {

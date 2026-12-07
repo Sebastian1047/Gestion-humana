@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const R=require(require('node:path').resolve(__dirname,'../../JS/DotacionesPeriodoRules.js'));
+const R=require(require('path').join(__dirname,'../../JS/DotacionesPeriodoRules.js'));
 const sign='data:image/png;base64,AAAA';
 const a=(id,talla,cantidad=1,prevista=1)=>({id,talla,cantidad,prevista,genero:'M'});
 const shirt=a('camisa','M'),pants=a('pantalon','32'),boots=a('botas','39');

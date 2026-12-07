@@ -21,7 +21,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
     <link rel="stylesheet" href="../CSS/StyleDotacion.css" />
     <link rel="stylesheet" href="../CSS/NewDotStyle.css" />
 
-    <link rel="stylesheet" href="../CSS/DotacionesPeriodos.css?v=20261204codigos" />
+    <link rel="stylesheet" href="../CSS/DotacionesPeriodos.css?v=<?= filemtime(__DIR__ . '/../CSS/DotacionesPeriodos.css') ?>" />
 </head>
 
 <body>
@@ -143,22 +143,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                     <!-- ========== PRENDAS ENTREGADAS ========== -->
                     <div class="card-seccion">
                         <h3 class="seccion-titulo">Prendas Entregadas</h3>
-                        <div id="dpFutureHome"><div id="dpFutureSection">
-                        <div class="dp-next-toolbar">
-                            <button type="button" id="dpFutureButton" class="btn btn-accion">Registrar tallas para la próxima entrega</button>
-                            <p id="dpFutureSummary" class="dp-next-summary"></p>
-                        </div>
-                        <section id="dpFuturePanel" class="dp-next-panel" aria-labelledby="dpFutureTitle" hidden>
-                            <h4 id="dpFutureTitle">Tallas para la próxima entrega</h4>
-                            <p>Estos datos se guardan para la siguiente entrega. Las prendas, tallas y firmas de la entrega actual se conservan.</p>
-                            <div id="dpFutureItems" class="dp-next-grid"></div>
-                            <div id="dpFutureMessage" class="dp-message" role="status" hidden></div>
-                            <div class="dp-toolbar">
-                                <button type="button" id="dpSaveFuture" class="btn btn-accion">Guardar tallas para la próxima entrega</button>
-                                <button type="button" id="dpCancelFuture" class="btn btn-cancelar">Cancelar cambios de próxima entrega</button>
-                            </div>
-                        </section>
-                        </div></div>
+
 
 
                         <!-- Grupo: Ropa de trabajo -->
@@ -465,6 +450,27 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                         </div><!-- /prendas-grid zapatos -->
                     </div>
 
+                    <!-- ========== TALLAS PARA LA PRÓXIMA ENTREGA ========== -->
+                    <div id="dpFutureCard" class="card-seccion" hidden>
+                        <h3 class="seccion-titulo">Tallas para la próxima entrega</h3>
+                        <div id="dpFutureHome"><div id="dpFutureSection">
+                        <div class="dp-next-toolbar">
+                            <button type="button" id="dpFutureButton" class="btn btn-accion">Registrar tallas para la próxima entrega</button>
+                            <p id="dpFutureSummary" class="dp-next-summary"></p>
+                        </div>
+                        <section id="dpFuturePanel" class="dp-next-panel" aria-labelledby="dpFutureTitle" hidden>
+                            <h4 id="dpFutureTitle">Tallas para la próxima entrega</h4>
+                            <p>Estos datos se guardan para la siguiente entrega. Las prendas, tallas y firmas de la entrega actual se conservan.</p>
+                            <div id="dpFutureItems" class="dp-next-grid"></div>
+                            <div id="dpFutureMessage" class="dp-message" role="status" hidden></div>
+                            <div class="dp-toolbar">
+                                <button type="button" id="dpSaveFuture" class="btn btn-accion">Guardar tallas para la próxima entrega</button>
+                                <button type="button" id="dpCancelFuture" class="btn btn-cancelar">Cancelar cambios de próxima entrega</button>
+                            </div>
+                        </section>
+                        </div></div>
+                    </div>
+
                     <!-- ========== FIRMAS ========== -->
                     <div class="card-seccion">
                         <h3 class="seccion-titulo">Firmas</h3>
@@ -542,7 +548,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
         </main>
     </div>
 
-    <script src="../JS/ui-common.js"></script>
+    <script src="../JS/ui-common.js?v=<?= filemtime(__DIR__ . '/../JS/ui-common.js') ?>"></script>
     <script src="../JS/firma-canvas.js"></script>
     <script src="../JS/DotacionesPeriodoRules.js?v=<?= filemtime(__DIR__ . '/../JS/DotacionesPeriodoRules.js') ?>"></script>
     <script src="../JS/AlmacenReferencias.js?v=20261204"></script>

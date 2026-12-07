@@ -15,33 +15,15 @@ INICIAR
 
 PARA REVISAR
 - Inicio, menu, preingreso y formulario de entrevista con sus pasos.
-- Dotaciones: tres personas ficticias; busqueda, filtros, detalle y formulario de edicion. Los registros creados en el nuevo formulario integrado se listan por separado en "Dotaciones y adelantos registrados en esta DEMO", sin modificar los registros originales.
-- Nueva dotacion: desde "Agregar nuevo registro", buscar 'Demo' o 'DEMO001' y probar el formulario integrado con control cuatrimestral, adelantos parciales/completos, prendas y tallas originales, firmas y registro principal con historial. Los movimientos se almacenan en localStorage y comparten datos con el simulador de control cuatrimestral. El backend real sigue bloqueado en DEMO.
-  * Nuevo flujo: primero seleccionar colaborador y año, después pulsar la tarjeta Periodo 1 / 2 / 3.
-  * Al entrar en un periodo se ve su registro principal, prendas ya entregadas, pendientes e historial de movimientos.
-  * El formulario de prendas y firmas se abre solo al pulsar "Registrar entrega normal" o "Registrar adelanto" si la fecha lo permite.
-  * Al guardar se vuelve al detalle del mismo periodo y se bloquea una segunda entrega o adelanto duplicado.
-  * Se puede cambiar el año para revisar otros periodos, incluido P1 del año siguiente para adelantar desde P3.
-
-- Control cuatrimestral y adelantos: abrir desde Dotaciones -> "Control cuatrimestral y adelantos · DEMO".
-  * Entregas normales solo en abril (P1), agosto (P2), diciembre (P3).
-  * Cada trabajador tiene un registro principal unico por año y cuatrimestre con historial de movimientos.
-  * Solo un adelanto del periodo siguiente y una entrega normal en el mes previsto.
-  * El adelanto parcial bloquea solo articulos/cantidades entregados; en el mes previsto permite completar faltantes.
-  * El adelanto completo cubre el periodo y bloquea una entrega normal posterior.
-  * Captura de firma del receptor (y del encargado en entregas normales).
-  * Fecha simulada para reproducir meses/años; ejemplo preconfigurado abril -> agosto de 2027.
-  * Los movimientos se guardan solo en localStorage del navegador de prueba; "Reiniciar" borra las pruebas.
-  * Este simulador NO modifica dotaciones originales ni persiste en SQL/API.
-  * Programacion de prendas/cantidades por trabajador es ficticia. Reglas de servidor e integracion real pendientes.
+- Dotaciones: tres personas ficticias; busqueda, filtros, detalle y formulario de edicion.
+- Nueva dotacion: buscar 'Demo' o 'DEMO001' y completar el formulario visualmente.
 - Datos de ejemplo fechados el 13 de noviembre de 2026 para filtros por fecha.
 - Equivalencias: un articulo ficticio de solo lectura.
 - Papelera vacia y pantallas de tallas/existencias.
 - Reportes: vista de ejemplo imprimible, sin reproduccion del exportador original.
 
 DESHABILITADO
-- Guardar/actualizar las dotaciones originales, eliminar, restaurar y vaciar papelera.
-- El simulador de cuatrimestres SI guarda movimientos de prueba en el navegador, no en el servidor.
+- Guardar, actualizar, confirmar entregas, eliminar, restaurar y vaciar papelera.
 - Subir/procesar archivos, comparar inventarios reales y generar archivos de produccion.
 - Recuperar o cambiar contrasenas. No hay autenticacion contra sistemas reales.
 - Conexiones a bases de datos y peticiones HTTP desde PHP.
@@ -53,55 +35,7 @@ EXCLUIDO
 - horassem.dbf y el archivo comprimido de produccion.
 
 La sesion de PHP se usa unicamente para el acceso local de demostracion.
-No se guardan formularios del sistema original ni documentos en el servidor. El simulador cuatrimestral almacena movimientos ficticios y las firmas dibujadas en el almacenamiento local del navegador; pueden borrarse con "Reiniciar". No ingresar datos personales reales.
+No se guardan formularios, firmas ni documentos. No ingresar datos personales reales.
 Los nombres, codigos, areas y articulos del ejemplo fueron inventados.
 Se conservan el nombre corporativo, logos y la estructura visible para revisar el diseno.
 Compartir solo este ZIP. No mezclar esta copia con la carpeta de produccion.
-
-PRUEBA DE CUALQUIER PERIODO
-- En Nueva Dotacion, se puede seleccionar cualquiera de los tres periodos aunque hoy no sea abril/agosto/diciembre.
-- Los botones de entrega normal o adelanto se habilitan con una fecha ficticia apropiada para el periodo elegido; al pulsarlos, el formulario ajusta la fecha automaticamente (entrega: abril, agosto o diciembre; adelanto: ultimo mes del cuatrimestre anterior).
-- Los botones permanecen bloqueados cuando el periodo ya esta cubierto o la misma operacion ya se registro.
-- Todos estos movimientos son exclusivamente simulados en el navegador; el backend real mantiene las restricciones originales y no se modifica.
-
-CATÁLOGO ABIERTO DE DOTACIÓN (DEMO)
-- Ahora se pueden seleccionar las 10 prendas. No hay 3 prendas obligatorias para DEMO001 ni para otros colaboradores.
-- Cada prenda seleccionada tiene talla, cantidad que se entrega ahora y total previsto para ese periodo (inicialmente 1).
-- Si se adelanta una cantidad menor que la prevista, la diferencia queda pendiente; al completarla se bloquea esa prenda.
-- La entrega normal completa las cantidades pendientes previamente programadas y permite añadir otras prendas libres, sin exigir las diez.
-- El adelanto puede marcarse Parcial (permite completar) o Completo (cierra el periodo).
-- Se conserva un registro principal por persona/año/periodo y el historial de movimientos; se bloquean duplicados.
-- Los ejemplos anteriores pueden tener planes de 3 prendas asociados a registros existentes, pero no deshabilitan las demás.
-- El enlace del simulador cuatrimestral anterior redirige al formulario unificado.
-
-GRUPOS EXCLUYENTES (DEMO)
-- Grupo camisas: Camibuso / Camisa Oxford / Camisa Polo.
-- Grupo prendas inferiores: Pantalon / Sudadera / Jean / Overol.
-- Grupo calzado: Zapatos de seguridad / Zapatos / Botas.
-- Al marcar una opcion quedan deshabilitadas las otras del mismo grupo; si se desmarca, vuelven a habilitarse.
-- La exclusión también se mantiene entre un adelanto parcial y la entrega formal del mismo trabajador/periodo; puede completarse la cantidad pendiente de la misma prenda, no mezclar alternativas.
-- Se vuelve a verificar la regla al guardar, no depende únicamente de deshabilitar checkboxes.
-- No se requiere elegir obligatoriamente un artículo de cada grupo.
-
-BANCO DE PRUEBAS: FLUJO COMPLETO Y RESPALDOS (DEMO)
-- Abrir Dotaciones -> Agregar nuevo registro, escoger DEMO001, DEMO002 o DEMO003 y un año.
-- Desplegar "Banco de pruebas: recorrer, guardar y recuperar dotaciones".
-- El recorrido guiado tiene 8 acciones: (1) entrega de abril P1, (2) intento duplicado P1,
-  (3) adelanto parcial P2 hecho en abril, (4) completar P2 en agosto, (5) duplicado P2,
-  (6) adelanto P3 desde agosto, (7) entrega formal P3 en diciembre,
-  (8) adelanto P1 del siguiente año en diciembre.
-- Cada movimiento confirmado se guarda automaticamente bajo la clave trabajador|año|periodo,
-  en localStorage del navegador de la DEMO; NO requiere SQL Server ni modificar API real.
-- Los intentos bloqueados se comprueban sin crear registros y quedan marcados en el recorrido.
-- "Guardar copia" almacena hasta 5 snapshots con nombre en el MISMO navegador,
-  "Recuperar" restaura una copia confirmada y "Eliminar copia" no borra datos actuales.
-- "Descargar respaldo JSON" crea un archivo portable para importar desde otro navegador/equipo;
-  "Importar respaldo JSON" restaura registros de prueba con confirmacion, reemplazando los actuales.
-- El respaldo puede incluir firmas digitales dibujadas. USAR SOLO DATOS FICTICIOS,
-  no registrar nombres, codigos o firmas de empleados reales y no compartir los JSON publicamente.
-- "Reiniciar movimientos de prueba" elimina los movimientos actuales e intentos bloqueados,
-  pero NO elimina las copias de seguridad guardadas en el navegador.
-- Las pruebas guardadas en localStorage NO se comparten automaticamente entre compañeros,
-  navegadores ni dispositivos. La descarga/importacion JSON permite pasarlas manualmente.
-- Los datos pueden perderse al borrar datos del sitio, al navegar en modo incognito
-  o si el navegador restringe almacenamiento. Descargar respaldos para mayor seguridad.

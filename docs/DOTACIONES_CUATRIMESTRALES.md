@@ -24,7 +24,7 @@ Las tres tarjetas de periodos, los saldos, las cantidades y las firmas forman pa
 **Motor:** SQLite, a través de PDO SQLite de PHP.
 
 **Archivo:**
-`../GestorDocumentosJN_DATOS_PRUEBA/gestion_humana.sqlite (ruta relativa al repositorio de aplicación)`.
+`GestorDocumentosJN_DATOS_PRUEBA\gestion_humana.sqlite`.
 
 Está fuera del directorio público. Se crearon las tablas `empleados`, `historicos`, `principales`, `plan_prendas`, `movimientos`, `entregas` y `db_meta`. Incluye claves foráneas, un principal único por trabajador/año/periodo, una entrega formal única por principal, solicitudes únicas, validación de saldos y transacciones.
 

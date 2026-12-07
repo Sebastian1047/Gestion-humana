@@ -6,6 +6,8 @@ if (!isset($_SESSION['user'])) {
     exit();
 }
 
+require_once __DIR__.'/../Controller/DotacionesPruebaRepository.php';
+$aniosInforme=(new DotacionesPruebaRepository())->deliveryYears();
 $pagina_actual = basename($_SERVER['PHP_SELF']);
 ?>
 <!doctype html>
@@ -205,45 +207,18 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
             </div>
 
             <p class="subtitulo-informe">
-                Filtra registros existentes y selecciona
-                uno o varios colaboradores para generar
-                el informe.
+                Selecciona un año para consultar los comprobantes del informe conjunto, con las firmas originales.
             </p>
 
             <div class="filtros-informe">
 
                 <div class="form-group">
-                    <label>
-                        Buscar colaborador
-                    </label>
-
-                    <input
-                        type="text"
-                        id="buscarEmpleadoInforme"
-                        class="input"
-                        placeholder="Buscar por nombre o código..." />
-                </div>
-
-                <div class="form-group">
-                    <label>
-                        Fecha inicio
-                    </label>
-
-                    <input
-                        type="date"
-                        id="fechaInicioInforme"
-                        class="input">
-                </div>
-
-                <div class="form-group">
-                    <label>
-                        Fecha fin
-                    </label>
-
-                    <input
-                        type="date"
-                        id="fechaFinInforme"
-                        class="input">
+                    <label for="anioInforme">Año de entrega</label>
+                    <select id="anioInforme" class="input" required>
+                    <?php foreach($aniosInforme as $anioInforme): ?>
+                        <option value="<?= (int)$anioInforme ?>" <?= (int)$anioInforme===(int)date('Y')?'selected':'' ?>><?= (int)$anioInforme ?></option>
+                    <?php endforeach; ?>
+                    </select>
                 </div>
 
                 <div class="form-group">
@@ -294,7 +269,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
                             <th>Código</th>
                             <th>Nombre</th>
                             <th>Área</th>
-                            <th>Registros</th>
+                            <th>Entregas firmadas</th>
                         </tr>
                     </thead>
 
@@ -337,7 +312,7 @@ $pagina_actual = basename($_SERVER['PHP_SELF']);
 
     <script src="../JS/ui-common.js"></script>
     <script src="../JS/Script.js?v=<?= filemtime(__DIR__ . '/../JS/Script.js') ?>"></script>
-    <script src="../JS/DotacionReportes.js"></script>
+    <script src="../JS/DotacionReportes.js?v=<?= filemtime(__DIR__ . '/../JS/DotacionReportes.js') ?>"></script>
     <?php include __DIR__ . '/partials/hamburger_script.php'; ?>
 
     <?php include __DIR__ . '/partials/modal_logout.php'; ?>

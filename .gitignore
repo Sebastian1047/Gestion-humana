@@ -38,3 +38,6 @@ tests/dotaciones/verificacion-*.sqlite
 /data/*.jsonl
 Thumbs.db
 .DS_Store
+
+/Config/storage.local.php
+/Config/storage.local.php.tmp

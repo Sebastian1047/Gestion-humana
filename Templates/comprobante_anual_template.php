@@ -2,7 +2,7 @@
 // Recibe $person, $deliveryYear y $periods del repositorio, con sesión autenticada.
 require_once __DIR__ . '/../Controller/ComprobanteAnualData.php';
 $formalEntries = ComprobanteAnualData::formalEntries($periods, $deliveryYear);
-function annualE($value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+if (!function_exists('annualE')) { function annualE($value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); } }
 $joinDate = $person['fecha_ingreso'] ?? $person['fechaIngreso'] ?? null;
 $joinDate = $joinDate ? substr((string)$joinDate, 0, 10) : 'No disponible';
 ?>

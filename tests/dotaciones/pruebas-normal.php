@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__, 2) . '/Controller/DotacionesPruebaRepository.php';
+require_once dirname(__DIR__, 2).'/Controller/DotacionesPruebaRepository.php';
 $repo=new DotacionesPruebaRepository(__DIR__.'/flujo-'.bin2hex(random_bytes(4)).'.sqlite');
 $sig='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jL1sAAAAASUVORK5CYII=';
 function article(string $id,string $size):array{return ['id'=>$id,'talla'=>$size,'genero'=>'M','cantidad'=>1,'prevista'=>1];}
